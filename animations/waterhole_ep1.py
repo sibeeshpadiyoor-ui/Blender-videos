@@ -163,7 +163,7 @@ def lights_painterly():
 
 def setup_painterly(scene):
     ev = scene.eevee
-    ev.taa_render_samples = 32
+    ev.taa_render_samples = 16
     for attr, val in (("use_raytracing", True), ("volumetric_end", 140.0),
                       ("volumetric_tile_size", "8"),
                       ("use_shadows", True), ("shadow_ray_count", 2),
@@ -416,10 +416,516 @@ def build(scene, fmt, **_):
     g = A.giraffe()
     g["root"].location = (-2.75, 0.3, 0)
     h = A.hippo()
-    h["root"].location = (0.0, 0.25, bowl_z(0) + 0.05)
+    h["root"].location = (H_X, H_Y, bowl_z(0.6) + 0.05)
     e = A.elephant()
     e["root"].location = (2.95, 0.6, 0)
     e["root"].rotation_euler = (0, 0, math.pi)
 
-    camera(scene, (0, -9.4, 2.9), (0, 0.5, 1.0), lens=30)
+    cam = camera(scene, (0, -9.4, 2.9), (0, 0.5, 1.0), lens=30)
+    animate(scene, fmt, g, h, e, pond, cam, rng)
     return dict(g=g, h=h, e=e, pond=pond)
+
+
+# =============================================================== animation
+#
+# Every moving part is posed by a function of time and keyed on every
+# frame.  Times are in seconds.
+#
+#  0.0  waterhole, hippo peeking          17.0  stomp stomp: elephant arrives
+#  2.0  giraffe walks in                  20.2  SLURP: the waterhole drains
+#  7.0  neck bends... stops short         22.9  hippo in the mud; giraffe stares
+# 10.6  the splits, slip by slip          25.2  trunk up: SPRAY shower
+# 14.5  tongue stretches for the water    29.9  the last drop arcs over...
+#                                         31.0  ...onto her tongue. Bliss.
+#                                         32.3  legs give way. Title.
+
+def sm(x):
+    x = min(max(x, 0.0), 1.0)
+    return x * x * (3 - 2 * x)
+
+
+def _interp(t, keys, ease):
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+        if t <= t1:
+            u = (t - t0) / (t1 - t0) if t1 > t0 else 1.0
+            u = sm(u) if ease else min(max(u, 0.0), 1.0)
+            if isinstance(v0, tuple):
+                return tuple(a + (b - a) * u for a, b in zip(v0, v1))
+            return v0 + (v1 - v0) * u
+    return keys[-1][1]
+
+
+def seq(t, keys):
+    return _interp(t, keys, True)
+
+
+def lin(t, keys):
+    return _interp(t, keys, False)
+
+
+def blink(t, times, dur=0.18):
+    s = 1.0
+    for b in times:
+        d = abs(t - b)
+        if d < dur / 2:
+            s = min(s, 0.06 + 0.94 * (d / (dur / 2)) ** 2)
+    return s
+
+
+def during(t, t0, t1, fade=0.2):
+    """1 inside [t0, t1], easing in and out over `fade` seconds."""
+    return sm((t - t0) / fade) * sm((t1 - t) / fade)
+
+
+def key_obj(obj, f, loc=None, rot=None, quat=None, scale=None):
+    if loc is not None:
+        obj.location = loc
+        obj.keyframe_insert("location", frame=f)
+    if rot is not None:
+        obj.rotation_euler = rot
+        obj.keyframe_insert("rotation_euler", frame=f)
+    if quat is not None:
+        obj.rotation_mode = "QUATERNION"
+        obj.rotation_quaternion = quat
+        obj.keyframe_insert("rotation_quaternion", frame=f)
+    if scale is not None:
+        obj.scale = scale
+        obj.keyframe_insert("scale", frame=f)
+
+
+# ----------------------------------------------------------------- giraffe
+
+G_X0, G_X1, G_Y = -6.6, -3.05, 0.3
+H_X, H_Y = 0.55, 0.35
+G_FREQ = 0.55            # pacing stride (Hz)
+G_BLINKS = [3.4, 7.0, 10.1, 13.6, 19.2, 24.4, 25.9]
+
+
+def giraffe_splits(t):
+    a = seq(t, [(10.6, 0.0), (11.4, 0.3), (11.95, 0.3), (12.06, 0.6),
+                (12.18, 0.54), (13.0, 0.54), (13.1, 0.84), (13.22, 0.78),
+                (14.0, 0.78), (14.08, 0.94), (14.18, 0.9),
+                (32.3, 0.9), (32.42, 1.5), (32.52, 1.38), (32.62, 1.43)])
+    a += 0.018 * math.sin(31 * t) * during(t, 11.3, 16.5)
+    return a
+
+
+def giraffe_neck(t):
+    walk = seq(t, [(1.8, 0), (2.3, 1), (5.6, 1), (6.1, 0)])
+    b = seq(t, [(6.0, 0.0), (6.6, 0.25), (7.2, 0.25), (9.1, 1.6),
+                (9.35, 1.52), (10.6, 1.52), (14.2, 1.85), (22.9, 1.85), (23.6, 0.5), (25.2, 0.5),
+                (25.8, 0.4), (27.0, 0.75), (29.4, 0.75), (29.9, 0.4),
+                (32.3, 0.4), (32.6, 0.95)])
+    b += 0.05 * walk * math.sin(2 * math.tau * G_FREQ * t)
+    b += 0.035 * math.sin(38 * t) * during(t, 9.35, 10.5, 0.1)
+    return b
+
+
+def giraffe_head(t):
+    pitch = seq(t, [(0, 0.25), (6.0, 0.25), (6.6, 0.95), (7.2, 0.95),
+                    (9.1, 1.25), (14.2, 1.05), (22.9, 1.05), (23.6, 0.1), (25.2, 0.1),
+                    (25.8, 0.25), (27.0, 0.55), (29.4, 0.55), (29.9, -0.3),
+                    (30.9, 0.2), (32.3, 0.2), (32.6, 0.55)])
+    yaw = seq(t, [(0, 0.0), (23.5, 0.0), (23.85, -1.2), (25.0, -1.2),
+                  (25.4, 0.0), (31.15, 0.0), (31.45, -0.95)])
+    return pitch, yaw
+
+
+def pose_giraffe(g, f, t):
+    from mathutils import Quaternion
+    walk = seq(t, [(1.8, 0), (2.3, 1), (5.6, 1), (6.1, 0)])
+    ph = math.tau * G_FREQ * t
+    swing = 0.26 * walk * math.sin(ph)
+    a = giraffe_splits(t)
+    x = seq(t, [(1.8, G_X0), (6.0, G_X1)])
+    z = -A.GIRAFFE_LEG * (1 - math.cos(a)) \
+        - A.GIRAFFE_LEG * (1 - math.cos(swing))
+    z += -0.04 * sm((t - 32.42) / 0.1) * math.exp(-max(t - 32.5, 0) * 3)
+    key_obj(g["root"], f, loc=(x, G_Y, z))
+    key_obj(g["legs"]["FL"], f, rot=(0, swing - a, 0))
+    key_obj(g["legs"]["BL"], f, rot=(0, swing + a, 0))
+    key_obj(g["legs"]["FR"], f, rot=(0, -swing - a, 0))
+    key_obj(g["legs"]["BR"], f, rot=(0, -swing + a, 0))
+    b = giraffe_neck(t)
+    for i, seg in enumerate(g["neck"]):
+        key_obj(seg, f, rot=(0, (0.38 if i == 0 else 0.0) + b / 4, 0))
+    pitch, yaw = giraffe_head(t)
+    n = 0.38 + b + 0.12
+    q = Quaternion((0, 1, 0), -n) @ Quaternion((0, 0, 1), yaw) \
+        @ Quaternion((0, 1, 0), pitch)
+    key_obj(g["head"], f, quat=q)
+    key_obj(g["tail"], f, rot=(0.12 * math.sin(2.1 * t), 0.35
+                               + 0.15 * math.sin(3.3 * t), 0))
+    # eyes: blink, strain, shock, soaked, bliss
+    sz = blink(t, G_BLINKS)
+    sz = min(sz, 1 - 0.55 * during(t, 9.4, 10.5, 0.1))
+    sz = min(sz, 1 - 0.55 * during(t, 26.9, 29.8))
+    sz = min(sz, 1 - 0.85 * during(t, 31.15, 32.3, 0.1))
+    sz = min(sz, 1 - 0.5 * during(t, 32.7, 40, 0.3))
+    wide = 1 + 0.3 * during(t, 17.0, 18.9, 0.1)
+    for eye in g["eyes"]:
+        key_obj(eye, f, scale=(wide, wide, wide * sz))
+
+
+def tongue_keys(reach):
+    return [(6.15, 0.01), (6.35, 1.5), (6.65, 1.5), (6.85, 0.01),
+            (14.5, 0.01), (16.3, reach), (23.0, reach), (23.5, 0.01),
+            (30.15, 0.01), (30.55, 2.4), (31.05, 2.4), (31.15, 0.01)]
+
+
+# ---------------------------------------------------------------- elephant
+
+E_X0, E_X1, E_Y = 7.6, 2.95, 0.6
+E_FREQ = 1.4
+E_ARRIVE = (16.9, 19.4)
+
+
+def stomp_times():
+    t0, t1 = E_ARRIVE
+    out, k = [], 1
+    while True:
+        t = t0 + k / (2 * E_FREQ)
+        if t > t1 - 0.1:
+            return out
+        out.append(t)
+        k += 1
+
+
+def trunk_chain(phi, k, psi, base):
+    """Tip of the trunk (root frame, x forward, z up) for joint angle phi,
+    stretch k and head pitch psi."""
+    x, z = base
+    lens = list(A.TRUNK) + [0.12]
+    for i, ln in enumerate(lens):
+        th = psi + (i + 1) * phi if i < len(A.TRUNK) else psi + len(A.TRUNK) * phi
+        x += -math.sin(th) * ln * k
+        z += -math.cos(th) * ln * k
+    return x, z
+
+
+def trunk_base(psi):
+    hx, hz = 0.95, A.ELEPHANT_LEG + 0.55 + 0.35
+    bx, bz = 0.62, -0.05
+    return (hx + bx * math.cos(psi) + bz * math.sin(psi),
+            hz - bx * math.sin(psi) + bz * math.cos(psi))
+
+
+def trunk_ik(target, psi):
+    base = trunk_base(psi)
+    best = None
+    for ki in range(0, 61):
+        k = 0.8 + ki * 0.025
+        for pi_ in range(0, 181):
+            phi = -0.75 + pi_ * 0.005
+            x, z = trunk_chain(phi, k, psi, base)
+            d = (x - target[0]) ** 2 + (z - target[1]) ** 2 + 0.002 * (k - 1) ** 2
+            if best is None or d < best[0]:
+                best = (d, phi, k)
+    return best[1], best[2]
+
+
+def water_level(t):
+    lv = seq(t, [(20.2, WATER_TOP), (22.8, -1.42), (26.5, -1.42),
+                 (29.5, -1.12)])
+    return lv
+
+
+def pose_elephant(e, f, t, ik_cache):
+    t0, t1 = E_ARRIVE
+    walk = seq(t, [(t0, 1), (t1 - 0.25, 1), (t1, 0)])
+    ph = math.tau * E_FREQ * (t - t0)
+    swing = 0.33 * walk * math.sin(ph)
+    x = seq(t, [(t0, E_X0), (t1, E_X1)])
+    z = -A.ELEPHANT_LEG * (1 - math.cos(swing)) * 0.6
+    key_obj(e["root"], f, loc=(x, E_Y, z), rot=(0, 0, math.pi))
+    key_obj(e["legs"]["FL"], f, rot=(0, swing, 0))
+    key_obj(e["legs"]["BR"], f, rot=(0, swing, 0))
+    key_obj(e["legs"]["FR"], f, rot=(0, -swing, 0))
+    key_obj(e["legs"]["BL"], f, rot=(0, -swing, 0))
+    psi = seq(t, [(0, 0.05), (25.0, 0.05), (25.8, -0.22), (30.2, -0.22),
+                  (31.0, 0.05), (32.6, 0.05), (32.8, -0.15), (34, 0.05)])
+    psi += 0.05 * walk * math.sin(2 * ph)
+    key_obj(e["head"], f, rot=(0, psi, 0))
+    for i, ear in enumerate(e["ears"]):
+        s = -1 if i == 0 else 1
+        flap = 0.12 * math.sin(2.2 * t + i) + 0.25 * walk * math.sin(2 * ph) \
+            + 0.3 * during(t, 26.3, 29.3) * math.sin(9 * t)
+        key_obj(ear, f, rot=(0, 0, -0.5 * s + flap * s))
+    key_obj(e["tail"], f, rot=(0.15 * math.sin(2.7 * t), 0.3, 0))
+
+    # trunk: hanging, dipping, slurping, raised to spray
+    lv = water_level(t)
+    hang = (None, (-0.035, 1.0))
+    mode = None
+    if 19.5 <= t < 23.4:
+        dip = sm((t - 19.5) / 0.7)
+        back = sm((t - 22.8) / 0.6)
+        tgt = (1.72, max(lv, -0.85) - 0.06)
+        mode = ("ik", tgt, dip * (1 - back))
+    elif 25.2 <= t < 31.0:
+        up = sm((t - 25.2) / 1.0) * (1 - sm((t - 30.2) / 0.8))
+        wig = 0.12 * math.sin(7 * t) * during(t, 26.3, 29.3)
+        mode = ("ik", (2.05 + wig, 3.35), up)
+    phi, k = hang[1]
+    phi += 0.06 * walk * math.sin(ph + 1)
+    if mode:
+        key_ = (round(mode[1][0], 2), round(mode[1][1], 2), round(psi, 2))
+        if key_ not in ik_cache:
+            ik_cache[key_] = trunk_ik(mode[1], psi)
+        tphi, tk = ik_cache[key_]
+        w = mode[2]
+        phi, k = phi + (tphi - phi) * w, k + (tk - k) * w
+    slurp = during(t, 20.2, 22.8, 0.1)
+    for i, seg in enumerate(e["trunk"]):
+        skin = next(c for c in seg.children if "Skin" in c.name)
+        u = (t * 2.6 + i / 8.0) % 1.0
+        bulge = 1 + 0.5 * slurp * math.exp(-((u - 0.5) / 0.1) ** 2)
+        key_obj(seg, f, rot=(0, phi, 0))
+        key_obj(skin, f, scale=(bulge, bulge, k))
+        if i > 0:
+            key_obj(seg, f, loc=(0, 0, -A.TRUNK[i - 1] * k))
+    key_obj(e["tip"], f, loc=(0, 0, -0.12 * k))
+    puff = seq(t, [(20.3, 0.01), (22.8, 1.55), (26.3, 1.55), (29.3, 0.01)])
+    puff *= 1 + 0.04 * math.sin(12 * t) * slurp
+    for c in e["cheeks"]:
+        key_obj(c, f, scale=(puff, puff, puff))
+    sz = blink(t, [19.9, 23.3, 31.6])
+    sz = min(sz, 1 - 0.7 * during(t, 22.9, 25.1))
+    sz = min(sz, 1 - 0.8 * during(t, 26.4, 29.3))
+    sz = min(sz, 1 - 0.75 * during(t, 32.6, 40, 0.2))
+    for eye in e["eyes"]:
+        key_obj(eye, f, scale=(1, 1, sz))
+
+
+# ------------------------------------------------------------------- hippo
+
+def pose_hippo(h, base_z, f, t):
+    from mathutils import Vector as V
+    look = seq(t, [(0, (0.0, -1.0, 0.15)), (2.6, (0.0, -1.0, 0.15)),
+                   (3.1, (-0.9, -0.5, 0.3)), (9.5, (-0.75, -0.6, 0.35)),
+                   (12.0, (-0.6, -0.7, 0.5)), (16.9, (-0.6, -0.7, 0.5)),
+                   (17.3, (0.9, -0.45, 0.3)), (22.9, (0.9, -0.45, 0.3)),
+                   (23.1, (0.05, -1.0, 0.05)), (24.0, (0.05, -1.0, 0.05)),
+                   (24.3, (0.75, -0.4, 0.7)), (26.4, (0.4, -0.8, 0.5)),
+                   (30.2, (0.0, -1.0, 0.4)), (30.6, (-0.8, -0.6, 0.5)),
+                   (33.0, (-0.6, -0.8, 0.2))])
+    q = V(look).normalized().to_track_quat("X", "Z")
+    sz = blink(t, [1.2, 4.9, 8.4, 15.6, 22.95, 23.25])
+    sz = min(sz, 1 - 0.8 * during(t, 26.6, 29.6))
+    sz = min(sz, 1 - 0.75 * during(t, 32.6, 40, 0.2))
+    wide = 1 + 0.35 * during(t, 17.0, 19.0, 0.1) + 0.2 * during(t, 22.9, 23.9)
+    for i, eye in enumerate(h["eyes"]):
+        key_obj(eye, f, quat=q, scale=(wide, wide, wide * sz))
+    afloat = 1 - sm((t - 20.2) / 1.0)
+    bob = 0.03 * math.sin(2.1 * t) * afloat
+    laugh = during(t, 32.6, 35.0, 0.1) * 0.05 * abs(math.sin(16 * t))
+    key_obj(h["root"], f, loc=(H_X, H_Y, base_z + bob + laugh))
+    roll = 0.16 * math.sin(8 * t) * during(t, 26.6, 29.6)
+    pitch = -0.12 * during(t, 24.1, 26.4) + 0.1 * during(t, 32.6, 35)
+    key_obj(h["head"], f, rot=(pitch, 0, roll))
+
+
+# ------------------------------------------------------------------ camera
+
+WIDE = ((0, -9.4, 2.9), (0, 0.5, 1.0))
+
+
+
+def shake(t, events):
+    dx = dz = 0.0
+    for ts, amp in events:
+        if t >= ts:
+            k = amp * math.exp(-(t - ts) / 0.13)
+            dx += k * math.sin(55 * (t - ts))
+            dz += k * math.cos(47 * (t - ts))
+    return dx, dz
+
+
+# ---------------------------------------------------------------- the build
+
+def ground_z(x, y):
+    return bowl_z(math.hypot(x, y))
+
+
+def animate(scene, fmt, g, h, e, pond, cam, rng):
+    from mathutils import Vector as V
+    fps = fmt.fps
+    frames = range(scene.frame_start, scene.frame_end + 1)
+    tt = lambda f: (f - 1) / fps
+    hippo_z = h["root"].location.z
+    ik_cache = {}
+    for f in frames:
+        t = tt(f)
+        pose_giraffe(g, f, t)
+        pose_elephant(e, f, t, ik_cache)
+        pose_hippo(h, hippo_z, f, t)
+        lv = water_level(t)
+        lv += 0.012 * sum(math.exp(-(t - s) / 0.2) * math.sin(30 * (t - s))
+                          for s in stomp_times() if t >= s)
+        set_water(pond, lv)
+        pond.keyframe_insert("location", frame=f)
+        pond.keyframe_insert("scale", frame=f)
+
+    def at(t, obj, local=(0, 0, 0)):
+        scene.frame_set(1 + round(t * fps))
+        return obj.matrix_world @ V(local)
+
+    # tongue: long enough to stop a hair above the water
+    tongue = g["tongue"]
+    tongue.scale = (1, 1, 1)
+    scene.frame_set(1 + round(16.3 * fps))
+    base = tongue.matrix_world @ V((0, 0, 0))
+    tipdir = (tongue.matrix_world.to_3x3() @ V((0, 0, 1))).normalized()
+    drop = base.z - (WATER_TOP + 0.04)
+    reach = max(min(drop / max(-tipdir.z, 0.2) / 0.27, 4.0), 0.5)
+    print(f"giraffe mouth z at the reach: {base.z:.2f}, tongue x{reach:.2f}")
+    for f in frames:
+        t = tt(f)
+        s = seq(t, tongue_keys(reach))
+        s *= 1 + 0.04 * math.sin(40 * t) * during(t, 16.3, 20.0)
+        key_obj(tongue, f, scale=(1, 1, s))
+
+    spray(scene, fmt, e, g, rng, at)
+    dust(scene, fmt, g, at)
+    shoot(scene, fmt, cam, g, h, at)
+    title(scene, fmt)
+    scene.frame_set(1)
+
+
+def drop_mat():
+    if T.painterly():
+        m = T.glossy("Drop", (0.55, 0.78, 0.95), rough=0.05, coat=0.0)
+        b = m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Emission Color"].default_value = (0.6, 0.85, 1.0, 1)
+        b.inputs["Emission Strength"].default_value = 0.35
+        return m
+    return T.flat("Drop", (0.7, 0.9, 1.0))
+
+
+def fly(obj, fps, start, p0, v, grav, stop, scene, last=None):
+    """Key a ballistic flight from `start` (s) until `stop(p)` is true."""
+    f0 = 1 + round(start * fps)
+    key_obj(obj, f0 - 1, loc=tuple(p0), scale=(0, 0, 0))
+    f, p = f0, list(p0)
+    r = obj.get("r", 1.0)
+    while f <= scene.frame_end:
+        dt = (f - f0) / fps
+        p = [p0[0] + v[0] * dt, p0[1] + v[1] * dt,
+             p0[2] + v[2] * dt - 0.5 * grav * dt * dt]
+        vz = v[2] - grav * dt
+        sp = math.sqrt(v[0] ** 2 + v[1] ** 2 + vz ** 2)
+        stretch = 1 + min(sp * 0.06, 0.8)
+        key_obj(obj, f, loc=tuple(p), scale=(r, r, r * stretch))
+        if stop(p, dt) or (last and f >= last):
+            break
+        f += 1
+    key_obj(obj, f + 1, scale=(0, 0, 0))
+
+
+def spray(scene, fmt, e, g, rng, at):
+    fps = fmt.fps
+    mat = drop_mat()
+    grav = 7.5
+    for i in range(170):
+        tb = 26.35 + (29.2 - 26.35) * i / 170 + rng.uniform(0, 0.02)
+        p0 = at(tb, e["tip"])
+        v = (rng.uniform(-3.0, 1.6), rng.uniform(-1.4, 1.0), rng.uniform(3.6, 5.6))
+        r = rng.uniform(0.045, 0.085)
+        d = T._object("Spray", T.ellipsoid_bm(1, 1, 1, segs=10, rings=6), mat,
+                      outline=False)
+        d["r"] = r
+        fly(d, fps, tb, p0, v, grav,
+            lambda p, dt: dt > 0.15 and p[2] < ground_z(p[0], p[1]) + 0.03,
+            scene)
+    # the last drop: an arc from the trunk straight onto the tongue
+    t0, t1 = 29.95, 31.0
+    p0 = at(t0, e["tip"])
+    tongue = g["tongue"]
+    p1 = at(t1, tongue, (0, 0, 0.25))
+    T_ = t1 - t0
+    v = ((p1.x - p0.x) / T_, (p1.y - p0.y) / T_,
+         (p1.z - p0.z + 0.5 * grav * T_ * T_) / T_)
+    d = T._object("LastDrop", T.ellipsoid_bm(1, 1, 1, segs=14, rings=8), mat,
+                  outline=False)
+    d["r"] = 0.1
+    fly(d, fps, t0, p0, v, grav, lambda p, dt: False, scene,
+        last=1 + round(t1 * fps))
+
+
+def dust(scene, fmt, g, at):
+    fps = fmt.fps
+    mat = T.toon("Dust", (0.92, 0.72, 0.48), rough=1.0, sheen=0.0, fuzz=0)
+    c = at(32.5, g["body"])
+    for i in range(12):
+        a = math.tau * i / 12
+        dirv = (math.cos(a), math.sin(a) * 0.6)
+        puff = T._object("Dust", T.ellipsoid_bm(1, 1, 1, segs=12, rings=8),
+                         mat, outline=False)
+        for f in range(1, scene.frame_end + 1):
+            t = (f - 1) / fps
+            u = (t - 32.45) / 1.1
+            if u < 0 or u > 1:
+                key_obj(puff, f, loc=(c.x, c.y, 0.1), scale=(0, 0, 0))
+                continue
+            rad = 0.5 + 1.1 * (1 - (1 - u) ** 3)
+            sc = 0.28 * math.sin(math.pi * min(u * 1.4, 1)) + 0.02
+            key_obj(puff, f, loc=(c.x + dirv[0] * rad, c.y + dirv[1] * rad,
+                                  0.12 + 0.25 * u),
+                    scale=(sc, sc, sc * 0.8))
+
+
+def shoot(scene, fmt, cam, g, h, at):
+    """Camera: shots and cuts, plus a shake on every stomp."""
+    from mathutils import Vector as V
+    fps = fmt.fps
+    mouth = at(16.0, g["tongue"])
+    hip = at(23.3, h["head"])
+    gface = at(24.4, g["head"])
+    gjoy = at(31.7, g["head"])
+    events = [(s, 0.05) for s in stomp_times()] + [(32.45, 0.05),
+                                                    (20.25, 0.015)]
+    shots = [
+        (0.0, lambda t: (lin(t, [(0, (0.0, -12.0, 3.7)), (2.4, WIDE[0])]),
+                         lin(t, [(0, (0.0, 0.5, 1.5)), (2.4, WIDE[1])]))),
+        (2.4, lambda t: (lin(t, [(2.4, WIDE[0]), (14.6, (-0.5, -9.0, 2.8))]),
+                         lin(t, [(2.4, WIDE[1]), (14.6, (-0.6, 0.5, 0.9))]))),
+        (14.6, lambda t: (tuple(mouth + V((0.95 - 0.1 * (t - 14.6),
+                                           -2.7 + 0.15 * (t - 14.6), 0.2))),
+                          tuple(mouth + V((0.1, 0, -0.25))))),
+        (16.9, lambda t: (WIDE[0], WIDE[1])),
+        (20.1, lambda t: (lin(t, [(20.1, (0.5, -7.4, 3.6)),
+                                  (22.9, (0.4, -6.8, 3.2))]),
+                          (0.4, 0.3, -0.4))),
+        (22.9, lambda t: (tuple(hip + V((0.15, -2.5, 1.25 - 0.05 * (t - 22.9)))),
+                          tuple(hip + V((0, 0, 0.05))))),
+        (23.9, lambda t: (tuple(gface + V((0.25, -2.3 + 0.1 * (t - 23.9), 0.1))),
+                          tuple(gface + V((0, 0, 0.02))))),
+        (25.3, lambda t: ((0.0, -10.6, 3.3), (0.0, 0.5, 1.7))),
+        (31.05, lambda t: (tuple(gjoy + V((0.3, -2.4 + 0.08 * (t - 31.05), 0.15))),
+                           tuple(gjoy + V((0, 0, 0.05))))),
+        (32.25, lambda t: (lin(t, [(32.25, (0.0, -9.0, 2.6)),
+                                   (36.0, (0.0, -10.4, 3.1))]),
+                           (-0.6, 0.5, 1.0))),
+    ]
+    cam.rotation_mode = "XYZ"
+    for f in range(1, scene.frame_end + 1):
+        t = (f - 1) / fps
+        fn = [s for s in shots if s[0] <= t + 1e-6][-1][1]
+        loc, aim = fn(t)
+        dx, dz = shake(t, events)
+        loc = V(loc) + V((dx, 0, dz))
+        rot = (V(aim) - V(loc) + V((dx * 0.5, 0, dz * 0.5))).to_track_quat("-Z", "Y").to_euler()
+        key_obj(cam, f, loc=tuple(loc), rot=tuple(rot))
+
+
+def title(scene, fmt):
+    from bvid.captions import screen_text
+    from bvid import scene as S
+    main = screen_text(scene, fmt, "THE WATERHOLE", 0, 0.58, 0.13,
+                       (1.6, 1.25, 0.75))
+    sub = screen_text(scene, fmt, "Ep. 1  ·  Last Drop", 0, 0.45, 0.07,
+                      (1.4, 1.35, 1.25))
+    S.show(main, 33.0, None, fmt.fps)
+    S.show(sub, 33.4, None, fmt.fps)
