@@ -12,6 +12,14 @@ from mathutils import Vector
 
 OUTLINE = 0.022
 
+# "toon": flat cel shading with outlines.  "painterly": soft lit 3D in the
+# style of Blender's open movies (warm sun, cool shade, sheen, no lines).
+STYLE = {"look": "toon"}
+
+
+def painterly():
+    return STYLE["look"] == "painterly"
+
 
 def setup_eevee(scene, samples=16):
     """EEVEE + Standard view, so flat cartoon colours stay exact."""
@@ -44,7 +52,7 @@ def _outline_mat():
 
 
 def toon(name, color, shade=0.62, highlight=1.12, patches=None,
-         radial=None):
+         radial=None, rough=0.72, sheen=0.6, fuzz=0.12, wet=None):
     """Two-tone cel material: lit colour, a cool shadow tone, a thin
     highlight band.
 
@@ -58,17 +66,18 @@ def toon(name, color, shade=0.62, highlight=1.12, patches=None,
     nt.nodes.clear()
     N, L = nt.nodes.new, nt.links.new
 
-    diff = N("ShaderNodeBsdfDiffuse")
-    s2r = N("ShaderNodeShaderToRGB")
-    L(diff.outputs[0], s2r.inputs[0])
-    bw = N("ShaderNodeRGBToBW")
-    L(s2r.outputs[0], bw.inputs[0])
-    ramp = N("ShaderNodeValToRGB")
-    ramp.color_ramp.interpolation = "CONSTANT"
-    e = ramp.color_ramp.elements
-    e[0].position, e[0].color = 0.0, (shade * 0.92, shade * 0.9, shade, 1)
-    e[1].position, e[1].color = 0.3, (1, 1, 1, 1)
-    L(bw.outputs[0], ramp.inputs[0])
+    if not painterly():
+        diff = N("ShaderNodeBsdfDiffuse")
+        s2r = N("ShaderNodeShaderToRGB")
+        L(diff.outputs[0], s2r.inputs[0])
+        bw = N("ShaderNodeRGBToBW")
+        L(s2r.outputs[0], bw.inputs[0])
+        ramp = N("ShaderNodeValToRGB")
+        ramp.color_ramp.interpolation = "CONSTANT"
+        e = ramp.color_ramp.elements
+        e[0].position, e[0].color = 0.0, (shade * 0.92, shade * 0.9, shade, 1)
+        e[1].position, e[1].color = 0.3, (1, 1, 1, 1)
+        L(bw.outputs[0], ramp.inputs[0])
 
     # base colour (constant, patched or radial)
     base_rgb = N("ShaderNodeRGB")
@@ -102,7 +111,7 @@ def toon(name, color, shade=0.62, highlight=1.12, patches=None,
         div.inputs[1].default_value = radial[-1][0]
         L(ln.outputs["Value"], div.inputs[0])
         rr = N("ShaderNodeValToRGB")
-        rr.color_ramp.interpolation = "CONSTANT"
+        rr.color_ramp.interpolation = "LINEAR" if painterly() else "CONSTANT"
         re_ = rr.color_ramp.elements
         re_[0].position, re_[0].color = 0.0, (*radial[0][1], 1)
         re_[1].position = radial[1][0] / radial[-1][0]
@@ -112,6 +121,10 @@ def toon(name, color, shade=0.62, highlight=1.12, patches=None,
             el.color = (*c, 1)
         L(div.outputs[0], rr.inputs[0])
         base = rr.outputs[0]
+
+    if painterly():
+        _painterly(nt, tc, base, rough, sheen, fuzz, wet)
+        return mat
 
     mul = N("ShaderNodeMix")
     mul.data_type = "RGBA"
@@ -123,6 +136,72 @@ def toon(name, color, shade=0.62, highlight=1.12, patches=None,
     L(mul.outputs[2], em.inputs[0])
     out = N("ShaderNodeOutputMaterial")
     L(em.outputs[0], out.inputs[0])
+    return mat
+
+
+def _painterly(nt, tc, base, rough, sheen, fuzz, wet):
+    """Principled surface: soft colour mottling, sheen for a fuzzy
+    rim, fine bump; `wet` = (radius) makes the centre glossy (mud)."""
+    N, L = nt.nodes.new, nt.links.new
+    mott = N("ShaderNodeTexNoise")
+    mott.inputs["Scale"].default_value = 3.0
+    mott.inputs["Detail"].default_value = 3.0
+    L(tc.outputs["Object"], mott.inputs["Vector"])
+    mr = N("ShaderNodeMapRange")
+    mr.inputs["To Min"].default_value = 0.86
+    mr.inputs["To Max"].default_value = 1.1
+    L(mott.outputs["Fac"], mr.inputs[0])
+    mul = N("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    L(base, mul.inputs[6])
+    L(mr.outputs[0], mul.inputs[7])
+    bsdf = N("ShaderNodeBsdfPrincipled")
+    L(mul.outputs[2], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Specular IOR Level"].default_value = 0.35
+    bsdf.inputs["Sheen Weight"].default_value = sheen
+    bsdf.inputs["Sheen Roughness"].default_value = 0.35
+    if fuzz:
+        fine = N("ShaderNodeTexNoise")
+        fine.inputs["Scale"].default_value = 90.0
+        fine.inputs["Detail"].default_value = 2.0
+        L(tc.outputs["Object"], fine.inputs["Vector"])
+        bump = N("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = fuzz
+        L(fine.outputs["Fac"], bump.inputs["Height"])
+        L(bump.outputs[0], bsdf.inputs["Normal"])
+    if wet:
+        geo = N("ShaderNodeTexCoord")
+        sep = N("ShaderNodeSeparateXYZ")
+        L(geo.outputs["Object"], sep.inputs[0])
+        comb = N("ShaderNodeCombineXYZ")
+        L(sep.outputs[0], comb.inputs[0])
+        L(sep.outputs[1], comb.inputs[1])
+        ln = N("ShaderNodeVectorMath")
+        ln.operation = "LENGTH"
+        L(comb.outputs[0], ln.inputs[0])
+        rr = N("ShaderNodeMapRange")
+        rr.inputs["From Min"].default_value = wet * 0.8
+        rr.inputs["From Max"].default_value = wet * 1.05
+        rr.inputs["To Min"].default_value = 0.15
+        rr.inputs["To Max"].default_value = rough
+        L(ln.outputs["Value"], rr.inputs[0])
+        L(rr.outputs[0], bsdf.inputs["Roughness"])
+    out = [n for n in nt.nodes if n.bl_idname == "ShaderNodeOutputMaterial"]
+    out = out[0] if out else N("ShaderNodeOutputMaterial")
+    L(bsdf.outputs[0], out.inputs[0])
+
+
+def glossy(name, color, rough=0.08, coat=1.0):
+    """Shiny surface (eyes, nose)."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    b = mat.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*color, 1)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Coat Weight"].default_value = coat
     return mat
 
 
@@ -211,7 +290,7 @@ def _object(name, bm, mat, outline=True, smooth=True):
     obj = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(obj)
     me.materials.append(mat)
-    if outline:
+    if outline and not painterly():
         me.materials.append(_outline_mat())
         mod = obj.modifiers.new("Outline", "SOLIDIFY")
         mod.thickness = outline if isinstance(outline, float) else OUTLINE
@@ -275,6 +354,10 @@ _eye_mats = {}
 def eye(name, parent, loc, r, toward=(1, 0, 0), pupil=0.55):
     """Big cartoon eye.  Returns its pivot: rotate to look around, scale
     Z towards 0 to blink."""
+    if not _eye_mats and painterly():
+        _eye_mats["white"] = glossy("EyeWhite", (0.9, 0.88, 0.84), 0.25, 0.8)
+        _eye_mats["black"] = glossy("Pupil", (0.02, 0.012, 0.01), 0.05)
+        _eye_mats["shine"] = flat("Shine", (1, 0.97, 0.9), 4.0)
     if not _eye_mats:
         _eye_mats["white"] = flat("EyeWhite", (0.98, 0.97, 0.93))
         _eye_mats["black"] = flat("Pupil", (0.04, 0.03, 0.05))

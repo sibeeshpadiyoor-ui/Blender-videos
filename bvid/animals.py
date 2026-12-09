@@ -139,7 +139,7 @@ TRUNK = [0.26, 0.25, 0.24, 0.23, 0.22, 0.21, 0.2, 0.19]
 
 
 def elephant(name="Elephant"):
-    skin = T.toon(name + "Skin", (0.62, 0.66, 0.72))
+    skin = T.toon(name + "Skin", (0.46, 0.45, 0.48))
     ear_in = T.toon(name + "EarIn", (0.92, 0.68, 0.72))
     nail = T.toon(name + "Nail", (0.96, 0.93, 0.82))
 
