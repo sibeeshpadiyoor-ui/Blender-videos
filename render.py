@@ -45,6 +45,9 @@ def parse_args():
     p.add_argument("--fps", type=int,
                    help="frames per second (default 30); a lower rate "
                         "renders a long preview faster")
+    p.add_argument("--resume", action="store_true",
+                   help="keep frames already rendered and render only the "
+                        "missing ones (after an interrupted render)")
     p.add_argument("--save-blend", action="store_true",
                    help="also save a .blend to open and tweak in Blender")
     p.add_argument("--out", default=str(ROOT / "output"))
@@ -91,9 +94,16 @@ def main():
         return
 
     frames = out / "frames" / stem
-    shutil.rmtree(frames, ignore_errors=True)
-    frames.mkdir(parents=True)
+    if not args.resume:
+        shutil.rmtree(frames, ignore_errors=True)
+    frames.mkdir(parents=True, exist_ok=True)
     scene.render.filepath = str(frames / "f_")
+    # Skip frames that already exist; a half-written last frame is redone.
+    scene.render.use_overwrite = not args.resume
+    if args.resume:
+        done = sorted(frames.glob("f_*.png"))
+        if done:
+            done[-1].unlink()
     bpy.ops.render.render(animation=True)
 
     video = encode(frames / "f_%04d.png", out / f"{stem}.mp4", fmt.fps,
