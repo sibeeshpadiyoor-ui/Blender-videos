@@ -32,7 +32,6 @@ NARRATION = [
     "looks.",                                                             # 6
     "Painters call it aerial perspective. Your brain uses it to judge "
     "distance.",                                                          # 7
-    ("Next: if air scatters blue, why are sunsets red?", 0.4),            # 8
 ]
 
 UNIT = 100.0                 # 1 Blender unit = 100 m of landscape
@@ -455,8 +454,8 @@ def build(scene, fmt, timeline):
     scene.cycles.transparent_max_bounces = 16
     scene.render.use_persistent_data = True
 
-    sky_strength, sky_warm = sky(scene)
-    sun = sun_light()
+    sky(scene)
+    sun_light()
 
     rock = (0.24, 0.21, 0.18)
     for dist, peak, seed, snow, _ in RIDGES:
@@ -589,20 +588,8 @@ def build(scene, fmt, timeline):
         size = 0.075 * dist + 0.4
         lab = world_label(scene, text, (x, dist - 1, z), size, WHITE)
         t_in = s(5) + 0.6 + i * 0.55
-        S.show(lab, t_in, s(8), fps)
+        S.show(lab, t_in, s(7), fps)
         labels.append(lab)
-
-    # --- Teaser: the sun sinks and warms ---------------------------------------
-    t0, t1 = s(8), tl.total
-    sun_data = sun.data
-    for t, energy, col, warm in ((0, 6.0, (1.0, 0.72, 0.45), (1.0, 0.62, 0.30)),
-                                 (t0, 6.0, (1.0, 0.72, 0.45), (1.0, 0.62, 0.30)),
-                                 (t1, 2.6, (1.0, 0.52, 0.25), (1.0, 0.38, 0.12))):
-        sun_data.energy, sun_data.color = energy, col
-        sun_data.keyframe_insert("energy", frame=frame(t))
-        sun_data.keyframe_insert("color", frame=frame(t))
-        sky_warm.default_value = (*warm, 1)
-        sky_warm.keyframe_insert("default_value", frame=frame(t))
 
     # --- Captions ---------------------------------------------------------------
     def caption(text, t_in, t_out, color=WHITE, y=-0.42, size=0.085):
@@ -616,5 +603,4 @@ def build(scene, fmt, timeline):
     caption("Air scatters blue\nabout 5x more than red", s(4), s(5))
     caption("More air = more blue glow", s(5), s(6))
     caption("Farther = bluer, paler", s(6), s(7))
-    caption("Aerial perspective", s(7), s(8), YELLOW, size=0.1)
-    caption("Next: why are\nsunsets red?", s(8), None, YELLOW, y=0.6, size=0.11)
+    caption("Aerial perspective", s(7), None, YELLOW, size=0.1)

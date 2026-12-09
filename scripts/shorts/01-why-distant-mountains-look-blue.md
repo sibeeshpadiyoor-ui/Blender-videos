@@ -1,6 +1,6 @@
 # Short 1: Why do distant mountains look blue?
 
-- **Format:** vertical 9:16, about 35 seconds, for Instagram Reels and YouTube Shorts
+- **Format:** vertical 9:16, about 35 seconds, one concept, no teaser for the next video, for Instagram Reels and YouTube Shorts
 - **Style:** cinematic landscape (inspired by the lighting of Blender Studio's
   *Spring*): low golden sun, pines framing the shot, valley mist, ridges
   fading into blue haze, shallow focus, slow rising camera push
@@ -18,7 +18,6 @@
 | "So every kilometre of air adds a faint blue glow, and hides a little more of the rock behind it." | Distance labels appear on the ridges: 1, 3, 8, 18, 40 km. |
 | "The farther the ridge, the more air, and the bluer and paler it looks." | **Farther = bluer, paler** |
 | "Painters call it aerial perspective. Your brain uses it to judge distance." | **Aerial perspective** |
-| "Next: if air scatters blue, why are sunsets red?" | The sun sinks and the light turns orange. **Next: why are sunsets red?** |
 
 Physics notes: Rayleigh scattering goes as 1/wavelength⁴, so blue (450 nm)
 scatters about (700/450)⁴ ≈ 5.9 times more than red (700 nm). The haze in the
