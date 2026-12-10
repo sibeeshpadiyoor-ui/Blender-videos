@@ -790,7 +790,6 @@ def animate(scene, fmt, g, h, e, pond, cam, rng):
     spray(scene, fmt, e, g, rng, at)
     dust(scene, fmt, g, at)
     shoot(scene, fmt, cam, g, h, at)
-    title(scene, fmt)
     scene.frame_set(1)
 
 
@@ -920,12 +919,3 @@ def shoot(scene, fmt, cam, g, h, at):
         key_obj(cam, f, loc=tuple(loc), rot=tuple(rot))
 
 
-def title(scene, fmt):
-    from bvid.captions import screen_text
-    from bvid import scene as S
-    main = screen_text(scene, fmt, "THE WATERHOLE", 0, 0.58, 0.13,
-                       (1.6, 1.25, 0.75))
-    sub = screen_text(scene, fmt, "Ep. 1  ·  Last Drop", 0, 0.45, 0.07,
-                      (1.4, 1.35, 1.25))
-    S.show(main, 33.0, None, fmt.fps)
-    S.show(sub, 33.4, None, fmt.fps)
