@@ -80,8 +80,11 @@ def star(d, x, y, s, color):
 
 # ------------------------------------------------------------------ the mark
 
-def buddy(size, tilt=-7):
-    """Play Buddy on a transparent canvas, drawn at 4x then downsampled."""
+def buddy(size, tilt=-7, eyes="open"):
+    """Play Buddy on a transparent canvas, drawn at 4x then downsampled.
+
+    eyes: "open", "closed" (both shut, happy arcs) or "wink" (right eye shut).
+    """
     n = size * SS
     c = n / 2
     img = solid(n, (0, 0, 0), 0)
@@ -126,8 +129,19 @@ def buddy(size, tilt=-7):
 
     fx = c + n * 0.005              # face centre
     er = n * 0.066
-    eye(fx - n * 0.082, c - n * 0.07, er)
-    eye(fx + n * 0.082, c - n * 0.07, er)
+    def shut(cx, cy, r):
+        w = int(n * 0.022)
+        box = (cx - r * 0.85, cy - r * 0.55, cx + r * 0.85, cy + r * 0.95)
+        d.arc(box, 200, 340, fill=INK, width=w)
+        for a in (200, 340):
+            ex = (box[0] + box[2]) / 2 + ((box[2] - box[0]) / 2 - w / 2) * math.cos(math.radians(a))
+            ey = (box[1] + box[3]) / 2 + ((box[3] - box[1]) / 2 - w / 2) * math.sin(math.radians(a))
+            d.ellipse((ex - w / 2, ey - w / 2, ex + w / 2, ey + w / 2), fill=INK)
+
+    left = eye if eyes == "open" or eyes == "wink" else shut
+    right = eye if eyes == "open" else shut
+    left(fx - n * 0.082, c - n * 0.07, er)
+    right(fx + n * 0.082, c - n * 0.07, er)
 
     # rosy cheeks
     cheeks = Image.new("L", (n, n), 0)
