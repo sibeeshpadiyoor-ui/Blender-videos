@@ -25,6 +25,7 @@ WATER_TOP = -0.18  # water level when full
 LOOK = "painterly"
 # low golden-hour sun behind and to the right: rim light on the animals
 SUN_DIR = Vector((0.24, 0.95, 0.2)).normalized()
+LANDSCAPE_ZOOM = 1.5
 
 
 def bowl_z(d):
@@ -377,6 +378,10 @@ def backdrop():
 
 def camera(scene, loc, aim, lens=32):
     data = bpy.data.cameras.new("Camera")
+    # shots are framed for 9:16; in a landscape frame keep the same
+    # vertical framing a little tighter so the sides don't go fisheye
+    if scene.render.resolution_x > scene.render.resolution_y:
+        lens *= LANDSCAPE_ZOOM
     data.lens = lens
     data.sensor_fit = "VERTICAL"
     data.sensor_height = 36
@@ -392,7 +397,10 @@ def camera(scene, loc, aim, lens=32):
 # ------------------------------------------------------------------- build
 
 def build(scene, fmt, **_):
+    global E_X0
     T.STYLE["look"] = LOOK
+    if fmt.width > fmt.height:
+        E_X0 = 9.6     # the wider frame would show the elephant waiting
     T.setup_eevee(scene)
     rng = random.Random(7)
     if LOOK == "painterly":
