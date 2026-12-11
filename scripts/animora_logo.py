@@ -1,238 +1,288 @@
-"""Animora channel logo: a chunky 3D "A" monogram (profile picture) and an
-"Animora" wordmark (banners, end cards), in the golden-hour painterly style.
+"""Animora brand kit: the "Play Buddy" mark (a play button with a happy face).
 
-The letters are rendered in EEVEE on a transparent film; the twilight sky,
-sun glow, hills and drop shadow are painted with numpy and composited here.
+Writes, into OUT:
+    animora_profile.png              1080x1080 profile picture (violet)
+    animora_profile_cream.png        1080x1080 alternative on cream
+    animora_icon_transparent.png     1080x1080, mark only
+    animora_logo_light.png           horizontal logo on cream
+    animora_logo_dark.png            horizontal logo on violet
+    animora_youtube_banner.png       2560x1440, logo inside YouTube's safe area
+    animora_preview.png              profile picture in Instagram's circle
 
-    xvfb-run -a python scripts/animora_logo.py [outdir]
+    python scripts/animora_logo.py [outdir]
 """
 import math
 import os
+import random
 import sys
 
-import bpy
 import numpy as np
-from mathutils import Vector
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-FONT = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "branding/animora"
+BLACK = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
+SS = 4
 
-FACE_TOP = (1.0, 0.88, 0.42)
-FACE_BOTTOM = (1.0, 0.42, 0.08)
-SIDE = (0.85, 0.27, 0.10)
-
-
-# ------------------------------------------------------------ 3D letters
-
-def reset():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE"
-    scene.eevee.taa_render_samples = 64
-    scene.view_settings.view_transform = "Standard"
-    scene.view_settings.look = "Medium High Contrast"
-    scene.render.film_transparent = True
-    scene.render.image_settings.file_format = "PNG"
-    scene.render.image_settings.color_mode = "RGBA"
-    world = bpy.data.worlds.new("W")
-    world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs[0].default_value = (0.20, 0.14, 0.30, 1)
-    world.node_tree.nodes["Background"].inputs[1].default_value = 0.6
-    scene.world = world
-    return scene
+CREAM = (255, 244, 228)
+INK = (30, 20, 52)
+ORANGE = (255, 170, 70)
+PINK = (255, 64, 122)
+MAGENTA = (200, 30, 110)
+VIOLET_IN = (112, 64, 214)
+VIOLET_OUT = (38, 18, 92)
+GOLD = (255, 214, 102)
+MINT = (110, 225, 205)
 
 
-def face_mat():
-    m = bpy.data.materials.new("Face")
-    m.use_nodes = True
-    nt = m.node_tree
-    bsdf = nt.nodes["Principled BSDF"]
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    rng = nt.nodes.new("ShaderNodeMapRange")
-    rng.inputs["From Min"].default_value = -0.38
-    rng.inputs["From Max"].default_value = 0.38
-    nt.links.new(tc.outputs["Object"], sep.inputs[0])
-    nt.links.new(sep.outputs["Y"], rng.inputs["Value"])
-    nt.links.new(rng.outputs[0], ramp.inputs["Fac"])
-    ramp.color_ramp.elements[0].position = 0.05
-    ramp.color_ramp.elements[0].color = (*FACE_BOTTOM, 1)
-    ramp.color_ramp.elements[1].position = 0.95
-    ramp.color_ramp.elements[1].color = (*FACE_TOP, 1)
-    nt.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.42
-    bsdf.inputs["Coat Weight"].default_value = 0.6
-    bsdf.inputs["Coat Roughness"].default_value = 0.15
-    bsdf.inputs["Sheen Weight"].default_value = 0.3
-    return m
+# ------------------------------------------------------------------ helpers
+
+def solid(n, color, alpha=255):
+    return Image.new("RGBA", (n, n) if isinstance(n, int) else n, tuple(color) + (alpha,))
 
 
-def side_mat():
-    m = bpy.data.materials.new("Side")
-    m.use_nodes = True
-    bsdf = m.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = (*SIDE, 1)
-    bsdf.inputs["Roughness"].default_value = 0.5
-    bsdf.inputs["Coat Weight"].default_value = 0.4
-    return m
-
-
-def text3d(body, size, extrude, bevel, spacing=1.0):
-    cu = bpy.data.curves.new("T", "FONT")
-    cu.body = body
-    cu.font = bpy.data.fonts.load(FONT)
-    cu.size = size
-    cu.space_character = spacing
-    cu.extrude = extrude
-    cu.bevel_depth = bevel
-    cu.bevel_resolution = 5
-    cu.align_x = "CENTER"
-    cu.align_y = "CENTER"
-    ob = bpy.data.objects.new("Text", cu)
-    bpy.context.collection.objects.link(ob)
-    bpy.context.view_layer.objects.active = ob
-    ob.select_set(True)
-    bpy.ops.object.convert(target="MESH")
-    ob = bpy.context.active_object
-    ob.data.materials.append(face_mat())
-    ob.data.materials.append(side_mat())
-    for p in ob.data.polygons:
-        p.material_index = 0 if p.normal.z > 0.55 else 1
-        p.use_smooth = True
-    return ob
-
-
-def lights():
-    def area(name, loc, energy, color, size):
-        d = bpy.data.lights.new(name, "AREA")
-        d.energy, d.color, d.size = energy, color, size
-        ob = bpy.data.objects.new(name, d)
-        bpy.context.collection.objects.link(ob)
-        ob.location = loc
-        ob.rotation_euler = (Vector((0, 0, 0)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
-    area("Key", (-4, -3, 7), 420, (1.0, 0.95, 0.88), 4)
-    area("Rim", (5, 4, 2.5), 900, (1.0, 0.55, 0.25), 2)
-    area("Fill", (-3, -6, -1), 120, (0.55, 0.6, 1.0), 5)
-
-
-def render_letters(body, w, h, size, ortho, tilt, path, extrude=0.28,
-                   bevel=0.05, spacing=1.0):
-    scene = reset()
-    scene.render.resolution_x, scene.render.resolution_y = w, h
-    ob = text3d(body, size, extrude, bevel, spacing)
-    ob.rotation_euler = tilt
-    lights()
-    cam_d = bpy.data.cameras.new("Cam")
-    cam_d.type = "ORTHO"
-    cam_d.ortho_scale = ortho
-    cam = bpy.data.objects.new("Cam", cam_d)
-    bpy.context.collection.objects.link(cam)
-    cam.location = (0, 0, 10)
-    scene.camera = cam
-    scene.render.filepath = path
-    bpy.ops.render.render(write_still=True)
-    return Image.open(path).convert("RGBA")
-
-
-# ------------------------------------------------------------ painted backdrop
-
-def backdrop(w, h, sun=(0.5, 0.56), hills=True, seed=3):
-    rng = np.random.default_rng(seed)
+def linear(size, c0, c1, angle=45):
+    w, h = size
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    u, v = x / w, y / h
-    top = np.array([0.10, 0.08, 0.24])
-    mid = np.array([0.50, 0.20, 0.42])
-    low = np.array([1.00, 0.55, 0.30])
-    t = np.clip(v / 0.75, 0, 1)[..., None]
-    sky = np.where(t < 0.55, top + (mid - top) * (t / 0.55),
-                   mid + (low - mid) * ((t - 0.55) / 0.45))
-    aspect = w / h
-    d = np.sqrt(((u - sun[0]) * aspect) ** 2 + (v - sun[1]) ** 2)
-    glow = np.exp(-(d / 0.20) ** 2)[..., None]
-    halo = np.exp(-(d / 0.45) ** 2)[..., None]
-    sky = sky + glow * np.array([1.0, 0.75, 0.45]) * 0.75 \
-        + halo * np.array([0.9, 0.45, 0.30]) * 0.35
-    disc = np.clip((0.085 - d) / 0.006, 0, 1)[..., None]
-    sky = sky * (1 - disc) + np.array([1.0, 0.93, 0.75]) * disc
-    # soft painterly clouds
-    for _ in range(5):
-        cx, cy = rng.uniform(0.05, 0.95), rng.uniform(0.12, 0.38)
-        cl = np.exp(-(((u - cx) * aspect / 0.16) ** 2 + ((v - cy) / 0.025) ** 2))
-        sky = sky + cl[..., None] * np.array([1.0, 0.65, 0.55]) * 0.22
-    if hills:
-        layers = [(0.80, 0.045, (0.36, 0.16, 0.34)),
-                  (0.86, 0.035, (0.22, 0.10, 0.24)),
-                  (0.93, 0.03, (0.13, 0.06, 0.15))]
-        for i, (base, amp, col) in enumerate(layers):
-            ph = rng.uniform(0, 6.28, 3)
-            edge = base - amp * (np.sin(u * 5.0 + ph[0])
-                                 + 0.5 * np.sin(u * 11.0 + ph[1])
-                                 + 0.25 * np.sin(u * 23.0 + ph[2]))
-            m = np.clip((v - edge) * h / 2.0, 0, 1)[..., None]
-            sky = sky * (1 - m) + np.array(col) * m
-    grain = rng.normal(0, 0.012, (h, w, 1))
-    sky = np.clip(sky + grain, 0, 1)
-    return Image.fromarray((sky * 255).astype(np.uint8), "RGB").convert("RGBA")
+    a = math.radians(angle)
+    t = (x / w - 0.5) * math.cos(a) + (y / h - 0.5) * math.sin(a)
+    t = np.clip(t / (abs(math.cos(a)) * 0.5 + abs(math.sin(a)) * 0.5) * 0.5 + 0.5, 0, 1)[..., None]
+    arr = np.array(c0) * (1 - t) + np.array(c1) * t
+    return Image.fromarray(arr.astype(np.uint8), "RGB").convert("RGBA")
 
 
-def composite(bg, letters, offset=(0, 0), shadow=(14, 22), blur=18):
-    a = letters.split()[3]
-    sh = Image.new("RGBA", letters.size, (25, 8, 30, 0))
-    sh.putalpha(a.point(lambda p: int(p * 0.55)))
-    sh = sh.filter(ImageFilter.GaussianBlur(blur))
-    glow = Image.new("RGBA", letters.size, (255, 190, 110, 0))
-    glow.putalpha(a.point(lambda p: int(p * 0.45)))
-    glow = glow.filter(ImageFilter.GaussianBlur(blur * 2.2))
-    out = bg.copy()
-    out.alpha_composite(glow, (offset[0], offset[1]))
-    out.alpha_composite(sh, (offset[0] + shadow[0], offset[1] + shadow[1]))
-    out.alpha_composite(letters, offset)
+def radial(size, c_in, c_out, center=(0.5, 0.45), reach=0.75):
+    w, h = size
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.sqrt(((x / w - center[0]) * w / h) ** 2 + (y / h - center[1]) ** 2) / reach
+    t = np.clip(d, 0, 1)[..., None] ** 1.3
+    arr = np.array(c_in) * (1 - t) + np.array(c_out) * t
+    return Image.fromarray(arr.astype(np.uint8), "RGB").convert("RGBA")
+
+
+def rounded(mask, r):
+    return mask.filter(ImageFilter.GaussianBlur(r)).point(lambda p: 255 if p > 127 else 0)
+
+
+def tint(img, mask, color, alpha=1.0):
+    layer = solid(img.size, color, 0)
+    layer.putalpha(mask.point(lambda p: int(p * alpha)))
+    img.alpha_composite(layer)
+
+
+def star(d, x, y, s, color):
+    pts = []
+    for i in range(8):
+        a = math.pi / 4 * i - math.pi / 2
+        r = s if i % 2 == 0 else s * 0.3
+        pts.append((x + r * math.cos(a), y + r * math.sin(a)))
+    d.polygon(pts, fill=color)
+
+
+# ------------------------------------------------------------------ the mark
+
+def buddy(size, tilt=-7):
+    """Play Buddy on a transparent canvas, drawn at 4x then downsampled."""
+    n = size * SS
+    c = n / 2
+    img = solid(n, (0, 0, 0), 0)
+
+    # body: a soft, squishy play triangle
+    s = n * 0.36
+    ox = n * 0.035
+    tri = [(c - s * 0.80 + ox, c - s), (c - s * 0.80 + ox, c + s), (c + s * 0.98 + ox, c)]
+    body = Image.new("L", (n, n), 0)
+    ImageDraw.Draw(body).polygon(tri, fill=255)
+    body = rounded(body, n * 0.04)
+    img.paste(linear((n, n), ORANGE, PINK, angle=55), (0, 0), body)
+
+    # darker rim along the bottom-right for volume
+    up = ImageChops.offset(body, int(-n * 0.035), int(-n * 0.045))
+    rim = ImageChops.subtract(body, up).filter(ImageFilter.GaussianBlur(n * 0.02))
+    rim = ImageChops.multiply(rim, body)
+    tint(img, rim, MAGENTA, 0.55)
+
+    # cartoon shine on the upper-left
+    d = ImageDraw.Draw(img)
+    sx = tri[0][0] + n * 0.075
+    shine = Image.new("L", (n, n), 0)
+    sd = ImageDraw.Draw(shine)
+    w = n * 0.034
+    sd.rounded_rectangle((sx - w / 2, c - s * 0.62, sx + w / 2, c - s * 0.20), radius=w / 2, fill=255)
+    sd.ellipse((sx - w / 2, c - s * 0.10, sx + w / 2, c - s * 0.10 + w), fill=255)
+    tint(img, ImageChops.multiply(shine, body), (255, 255, 255), 0.75)
+
+    # eyes
+    def eye(cx, cy, r):
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 255, 255))
+        pr = r * 0.60
+        px, py = cx + r * 0.22, cy + r * 0.08
+        d.ellipse((px - pr, py - pr, px + pr, py + pr), fill=INK)
+        h1 = pr * 0.40
+        d.ellipse((px - pr * 0.30 - h1, py - pr * 0.32 - h1, px - pr * 0.30 + h1, py - pr * 0.32 + h1),
+                  fill=(255, 255, 255))
+        h2 = pr * 0.16
+        d.ellipse((px + pr * 0.35 - h2, py + pr * 0.32 - h2, px + pr * 0.35 + h2, py + pr * 0.32 + h2),
+                  fill=(255, 255, 255))
+
+    fx = c + n * 0.005              # face centre
+    er = n * 0.066
+    eye(fx - n * 0.082, c - n * 0.07, er)
+    eye(fx + n * 0.082, c - n * 0.07, er)
+
+    # rosy cheeks
+    cheeks = Image.new("L", (n, n), 0)
+    cd = ImageDraw.Draw(cheeks)
+    for bx in (fx - n * 0.135, fx + n * 0.135):
+        cd.ellipse((bx - n * 0.038, c + n * 0.015, bx + n * 0.038, c + n * 0.050), fill=255)
+    cheeks = ImageChops.multiply(cheeks.filter(ImageFilter.GaussianBlur(n * 0.008)), body)
+    tint(img, cheeks, (255, 140, 170), 0.65)
+
+    # open happy mouth with a tongue
+    mw, mh = n * 0.062, n * 0.060
+    my = c + n * 0.005
+    mouth = Image.new("L", (n, n), 0)
+    ImageDraw.Draw(mouth).pieslice((fx - mw, my - mh, fx + mw, my + mh), 0, 180, fill=255)
+    mouth = rounded(mouth, n * 0.006)
+    tint(img, mouth, INK)
+    tongue = Image.new("L", (n, n), 0)
+    ImageDraw.Draw(tongue).ellipse((fx - mw * 0.62, my + mh * 0.38, fx + mw * 0.62, my + mh * 1.25), fill=255)
+    tint(img, ImageChops.multiply(tongue, mouth), (255, 110, 130))
+
+    img = img.rotate(tilt, resample=Image.BICUBIC, center=(c, c))
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def with_shadow(mark, color, offset=(0.015, 0.035), blur=0.025, alpha=0.45):
+    n = mark.width
+    a = mark.split()[3]
+    sh = solid(n, color, 0)
+    sh.putalpha(a.point(lambda p: int(p * alpha)).filter(ImageFilter.GaussianBlur(n * blur)))
+    out = solid(n, (0, 0, 0), 0)
+    out.alpha_composite(sh, (int(n * offset[0]), int(n * offset[1])))
+    out.alpha_composite(mark)
     return out
 
 
-def circle_preview(img, size=320):
+def sparkles(img, spots, color=GOLD):
+    d = ImageDraw.Draw(img)
+    for x, y, s in spots:
+        star(d, x * img.width, y * img.height, s * img.width, color)
+
+
+def profile(bg="violet"):
+    S = 1080
+    if bg == "violet":
+        img = radial((S, S), VIOLET_IN, VIOLET_OUT)
+        glow = Image.new("L", (S, S), 0)
+        ImageDraw.Draw(glow).ellipse((S * 0.22, S * 0.20, S * 0.80, S * 0.78), fill=255)
+        tint(img, glow.filter(ImageFilter.GaussianBlur(S * 0.09)), (255, 120, 150), 0.35)
+        shadow = (15, 5, 40)
+    else:
+        img = radial((S, S), (255, 250, 238), (255, 226, 196))
+        shadow = (190, 110, 90)
+    mark = with_shadow(buddy(int(S * 0.86)), shadow)
+    img.alpha_composite(mark, ((S - mark.width) // 2, (S - mark.height) // 2 + 10))
+    sparkles(img, [(0.80, 0.24, 0.045), (0.86, 0.36, 0.022), (0.20, 0.74, 0.030)],
+             GOLD if bg == "violet" else PINK)
+    return img
+
+
+# ------------------------------------------------------------------ logos
+
+def horizontal(bg, text_color, h=700, sparkle=GOLD):
+    mark = with_shadow(buddy(int(h * 0.95)), (15, 5, 40) if bg is VIOLET_OUT else (190, 110, 90),
+                       alpha=0.35)
+    font = ImageFont.truetype(BLACK, int(h * 0.36))
+    tb = font.getbbox("animora")
+    tw = tb[2] - tb[0]
+    pad = int(h * 0.10)
+    w = pad * 2 + mark.width + tw - int(h * 0.08)
+    if bg is VIOLET_OUT:
+        img = radial((w, h), VIOLET_IN, VIOLET_OUT, center=(0.3, 0.5), reach=1.2)
+    else:
+        img = solid((w, h), bg)
+    img.alpha_composite(mark, (pad - int(h * 0.05), (h - mark.height) // 2))
+    d = ImageDraw.Draw(img)
+    tx = pad + mark.width - int(h * 0.13) - tb[0]
+    ty = (h - (tb[3] - tb[1])) // 2 - tb[1]
+    d.text((tx, ty), "animora", font=font, fill=text_color)
+    # sparkle dotting the "i"
+    ib = font.getbbox("an")
+    star(d, tx + tb[2] + h * 0.05, ty + tb[1] - h * 0.02, h * 0.055, sparkle)
+    return img
+
+
+def banner():
+    W, H = 2560, 1440
+    img = radial((W, H), VIOLET_IN, VIOLET_OUT, center=(0.5, 0.5), reach=0.9)
+    rng = random.Random(4)
+    d = ImageDraw.Draw(img)
+    for _ in range(90):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        if abs(x - W / 2) < 860 and abs(y - H / 2) < 280:
+            continue
+        r = rng.uniform(6, 22)
+        col = rng.choice([ORANGE, PINK, GOLD, MINT])
+        if rng.random() < 0.3:
+            star(d, x, y, r * 1.8, col)
+        else:
+            d.ellipse((x - r, y - r, x + r, y + r), fill=col)
+    logo = horizontal_transparent(400)
+    img.alpha_composite(logo, ((W - logo.width) // 2, H // 2 - logo.height // 2 - 55))
+    f = ImageFont.truetype(BLACK, 50)
+    t = "Animated shorts that make you laugh & think"
+    b = f.getbbox(t)
+    ImageDraw.Draw(img).text(((W - (b[2] - b[0])) // 2 - b[0], H // 2 + 140), t, font=f,
+                             fill=(225, 210, 255))
+    return img
+
+
+def horizontal_transparent(h):
+    """White wordmark + mark on a transparent canvas (for dark backgrounds)."""
+    mark = with_shadow(buddy(int(h * 0.95)), (15, 5, 40), alpha=0.35)
+    font = ImageFont.truetype(BLACK, int(h * 0.36))
+    tb = font.getbbox("animora")
+    pad = int(h * 0.10)
+    w = pad * 2 + mark.width + (tb[2] - tb[0]) - int(h * 0.08)
+    img = solid((w, h), (0, 0, 0), 0)
+    img.alpha_composite(mark, (pad - int(h * 0.05), (h - mark.height) // 2))
+    d = ImageDraw.Draw(img)
+    tx = pad + mark.width - int(h * 0.13) - tb[0]
+    ty = (h - (tb[3] - tb[1])) // 2 - tb[1]
+    d.text((tx, ty), "animora", font=font, fill=(255, 255, 255))
+    ib = font.getbbox("an")
+    star(d, tx + tb[2] + h * 0.05, ty + tb[1] - h * 0.02, h * 0.055, GOLD)
+    return img
+
+
+def circle(img, size):
     im = img.resize((size, size), Image.LANCZOS)
-    mask = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
-    out = Image.new("RGBA", (size, size), (16, 18, 24, 255))
-    out.paste(im, (0, 0), mask)
+    m = Image.new("L", (size * 4, size * 4), 0)
+    ImageDraw.Draw(m).ellipse((0, 0, size * 4 - 1, size * 4 - 1), fill=255)
+    out = solid(size, (0, 0, 0), 0)
+    out.paste(im, (0, 0), m.resize((size, size), Image.LANCZOS))
     return out
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    tmp = os.path.join(OUT, "_tmp")
-    os.makedirs(tmp, exist_ok=True)
-
-    # profile picture: big "A" monogram
-    S = 1080
-    a = render_letters("A", S, S, 1.0, 1.22, (0.26, -0.22, 0.04),
-                       os.path.abspath(os.path.join(tmp, "a.png")),
-                       extrude=0.16, bevel=0.035)
-    icon = composite(backdrop(S, S, sun=(0.5, 0.46)), a, shadow=(16, 26))
-    icon.convert("RGB").save(os.path.join(OUT, "animora_profile_1080.png"))
-
-    # wordmark banner
-    W, H = 1920, 1080
-    wm = render_letters("Animora", W, H, 1.0, 5.4, (0.22, -0.12, 0.0),
-                        os.path.abspath(os.path.join(tmp, "wm.png")),
-                        extrude=0.14, bevel=0.03, spacing=1.02)
-    banner = composite(backdrop(W, H, sun=(0.5, 0.50), seed=7), wm,
-                       shadow=(14, 22), blur=14)
-    banner.convert("RGB").save(os.path.join(OUT, "animora_wordmark_1920x1080.png"))
-    wm.save(os.path.join(OUT, "animora_wordmark_transparent.png"))
-
-    # how the profile picture looks as Instagram's circle, big and small
-    sheet = Image.new("RGBA", (820, 400), (16, 18, 24, 255))
-    sheet.alpha_composite(circle_preview(icon, 320), (40, 40))
-    sheet.alpha_composite(circle_preview(icon, 150), (420, 40))
-    sheet.alpha_composite(circle_preview(icon, 56), (620, 40))
-    sheet.convert("RGB").save(os.path.join(OUT, "animora_profile_preview.png"))
-    for f in os.listdir(tmp):
-        os.remove(os.path.join(tmp, f))
-    os.rmdir(tmp)
+    p = profile("violet")
+    p.convert("RGB").save(os.path.join(OUT, "animora_profile.png"))
+    pc = profile("cream")
+    pc.convert("RGB").save(os.path.join(OUT, "animora_profile_cream.png"))
+    buddy(1080).save(os.path.join(OUT, "animora_icon_transparent.png"))
+    horizontal(CREAM, INK, sparkle=PINK).convert("RGB").save(os.path.join(OUT, "animora_logo_light.png"))
+    horizontal(VIOLET_OUT, (255, 255, 255)).convert("RGB").save(os.path.join(OUT, "animora_logo_dark.png"))
+    banner().convert("RGB").save(os.path.join(OUT, "animora_youtube_banner.png"))
+    sheet = solid((1000, 440), (16, 18, 24))
+    x = 40
+    for im in (p, pc):
+        sheet.alpha_composite(circle(im, 300), (x, 40))
+        sheet.alpha_composite(circle(im, 110), (x + 95, 360 - 20))
+        x += 340
+    sheet.alpha_composite(circle(p, 56), (760, 60))
+    sheet.alpha_composite(circle(pc, 56), (840, 60))
+    sheet.convert("RGB").save(os.path.join(OUT, "animora_preview.png"))
 
 
 if __name__ == "__main__":
