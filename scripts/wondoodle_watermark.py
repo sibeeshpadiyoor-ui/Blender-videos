@@ -1,10 +1,10 @@
-"""Burn the Animora watermark (Play Buddy + "animora") into a video.
+"""Burn the Wondoodle watermark (Play Buddy + "wondoodle") into a video.
 
 The mark sits in the top-left corner, clear of the Reels/Shorts buttons on
 the right and the caption area at the bottom. Output is upscaled to
 1080 wide so the watermark stays crisp.
 
-    python scripts/animora_watermark.py input.mp4 output.mp4 [--opacity 0.85]
+    python scripts/wondoodle_watermark.py input.mp4 output.mp4 [--opacity 0.85]
 """
 import argparse
 import os
@@ -15,15 +15,14 @@ import tempfile
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import animora_logo as L  # noqa: E402
+import wondoodle_logo as L  # noqa: E402
 
 
-def watermark_png(path, width=1080, opacity=0.85):
-    """Transparent PNG the size of the video's top strip, mark at top-left."""
-    k = width / 1080
+def watermark_png(path, k=1.0, opacity=0.85):
+    """Transparent PNG of the mark; k scales it (1.0 = sized for a 1080-wide frame)."""
     icon = L.buddy(int(118 * k))
     font = ImageFont.truetype(L.BLACK, int(44 * k))
-    tb = font.getbbox("animora")
+    tb = font.getbbox("wondoodle")
     w = int(icon.width + 6 * k + (tb[2] - tb[0]) + 40 * k)
     h = int(icon.height + 20 * k)
     mark = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -31,7 +30,7 @@ def watermark_png(path, width=1080, opacity=0.85):
     d = ImageDraw.Draw(mark)
     tx = icon.width + int(2 * k) - tb[0]
     ty = (h - (tb[3] - tb[1])) // 2 - tb[1]
-    d.text((tx, ty), "animora", font=font, fill=(255, 255, 255))
+    d.text((tx, ty), "wondoodle", font=font, fill=(255, 255, 255))
     # soft dark shadow so it reads on bright sky and dark scenes alike
     a = mark.split()[3]
     sh = Image.new("RGBA", mark.size, (10, 5, 25, 0))
@@ -53,9 +52,15 @@ def main():
     args = ap.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         png = os.path.join(tmp, "wm.png")
-        watermark_png(png, args.width, args.opacity)
-        m = int(args.margin * args.width / 1080)
-        top = int(m * 2.2)
+        vw, vh = map(int, subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+             "stream=width,height", "-of", "csv=p=0", args.input],
+            capture_output=True, text=True, check=True).stdout.split(",")[:2])
+        # size the mark by the frame's short side so 16:9 gets the same look as 9:16
+        k = min(args.width, args.width * vh / vw) / 1080
+        watermark_png(png, k, args.opacity)
+        m = int(args.margin * k)
+        top = int(m * (2.2 if vh > vw else 1.0))
         fc = (f"[0:v]scale={args.width}:-2:flags=lanczos,setsar=1[v];"
               f"[v][1:v]overlay={m}:{top}:format=auto,format=yuv420p[out]")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", args.input, "-i", png,

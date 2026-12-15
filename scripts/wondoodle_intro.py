@@ -1,11 +1,11 @@
-"""Animora animated intro (3 s): Play Buddy pops in with a squash-and-stretch
-bounce and a sparkle burst, "animora" pops in letter by letter, the tagline
+"""Wondoodle animated intro (3 s): Play Buddy pops in with a squash-and-stretch
+bounce and a sparkle burst, "wondoodle" pops in letter by letter, the tagline
 slides up, and Buddy blinks and winks. Synthesised sound effects included.
 
-Writes OUT/animora_intro_vertical.mp4 (1080x1920) and
-OUT/animora_intro_horizontal.mp4 (1920x1080).
+Writes OUT/wondoodle_intro_vertical.mp4 (1080x1920) and
+OUT/wondoodle_intro_horizontal.mp4 (1920x1080).
 
-    python scripts/animora_intro.py [outdir]
+    python scripts/wondoodle_intro.py [outdir]
 """
 import math
 import os
@@ -19,14 +19,14 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import animora_logo as L  # noqa: E402
+import wondoodle_logo as L  # noqa: E402
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else "branding/animora/intro"
+OUT = sys.argv[1] if len(sys.argv) > 1 else "branding/wondoodle/intro"
 FPS = 30
 SECONDS = 3.0
 SR = 44100
 TAGLINE = "Animated shorts that make you laugh & think"
-WORD = "animora"
+WORD = "wondoodle"
 
 T_POP = 0.12          # Buddy starts popping in
 T_LAND = 0.45         # biggest overshoot / squash
@@ -79,7 +79,7 @@ class Layout:
         self.w, self.h = w, h
         if vertical:
             self.buddy_c, self.buddy_size = (w * 0.5, h * 0.40), 660
-            self.word_y, self.word_px = h * 0.615, 200
+            self.word_y, self.word_px = h * 0.615, 165
             self.tag_y, self.tag_px = h * 0.695, 40
         else:
             self.buddy_c, self.buddy_size = (w * 0.5, h * 0.36), 470
@@ -283,7 +283,7 @@ def soundtrack(path):
 def render(name, w, h, vertical, wav):
     lay = Layout(w, h, vertical)
     assets = build_assets(lay)
-    tmp = tempfile.mkdtemp(prefix="animora_")
+    tmp = tempfile.mkdtemp(prefix="wondoodle_")
     try:
         nf = int(SECONDS * FPS)
         for f in range(nf):
@@ -301,10 +301,10 @@ def render(name, w, h, vertical, wav):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    wav = os.path.join(OUT, "animora_intro.wav")
+    wav = os.path.join(OUT, "wondoodle_intro.wav")
     soundtrack(wav)
-    render("animora_intro_vertical.mp4", 1080, 1920, True, wav)
-    render("animora_intro_horizontal.mp4", 1920, 1080, False, wav)
+    render("wondoodle_intro_vertical.mp4", 1080, 1920, True, wav)
+    render("wondoodle_intro_horizontal.mp4", 1920, 1080, False, wav)
 
 
 if __name__ == "__main__":

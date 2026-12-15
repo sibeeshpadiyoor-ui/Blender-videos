@@ -1,7 +1,7 @@
-"""Four flat logo concepts for Animora, each as a 1080px profile icon plus a
+"""Four flat logo concepts for Wondoodle, each as a 1080px profile icon plus a
 comparison sheet (icon in Instagram's circle + wordmark under it).
 
-    python scripts/animora_concepts.py [outdir]
+    python scripts/wondoodle_concepts.py [outdir]
 """
 import math
 import os
@@ -9,7 +9,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else "branding/animora/concepts"
+OUT = sys.argv[1] if len(sys.argv) > 1 else "branding/wondoodle/concepts"
 BLACK = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
 XBOLD = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
 SS = 4                      # supersampling
@@ -192,12 +192,12 @@ def main():
         ImageDraw.Draw(cm).rounded_rectangle((0, 0, 1199, 383), 120, fill=255)
         cm = cm.resize((300, 96), Image.LANCZOS)
         cd = ImageDraw.Draw(chip)
-        tb = cd.textbbox((0, 0), "animora", font=fw)
+        tb = cd.textbbox((0, 0), "wondoodle", font=fw)
         cd.text(((300 - (tb[2] - tb[0])) / 2 - tb[0], (96 - (tb[3] - tb[1])) / 2 - tb[1]),
-                "animora", font=fw, fill=rgb(ink))
+                "wondoodle", font=fw, fill=rgb(ink))
         sheet.paste(chip, (x0 + 140, 384), cm)
         d.text((x0 + 60, 540), f"{i + 1}. {label}", font=fl, fill=(235, 235, 240))
-    sheet.convert("RGB").save(os.path.join(OUT, "animora_concepts_sheet.png"))
+    sheet.convert("RGB").save(os.path.join(OUT, "wondoodle_concepts_sheet.png"))
 
 
 if __name__ == "__main__":

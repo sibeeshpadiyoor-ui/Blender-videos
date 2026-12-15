@@ -1,15 +1,15 @@
-"""Animora brand kit: the "Play Buddy" mark (a play button with a happy face).
+"""Wondoodle brand kit: the "Play Buddy" mark (a play button with a happy face).
 
 Writes, into OUT:
-    animora_profile.png              1080x1080 profile picture (violet)
-    animora_profile_cream.png        1080x1080 alternative on cream
-    animora_icon_transparent.png     1080x1080, mark only
-    animora_logo_light.png           horizontal logo on cream
-    animora_logo_dark.png            horizontal logo on violet
-    animora_youtube_banner.png       2560x1440, logo inside YouTube's safe area
-    animora_preview.png              profile picture in Instagram's circle
+    wondoodle_profile.png              1080x1080 profile picture (violet)
+    wondoodle_profile_cream.png        1080x1080 alternative on cream
+    wondoodle_icon_transparent.png     1080x1080, mark only
+    wondoodle_logo_light.png           horizontal logo on cream
+    wondoodle_logo_dark.png            horizontal logo on violet
+    wondoodle_youtube_banner.png       2560x1440, logo inside YouTube's safe area
+    wondoodle_preview.png              profile picture in Instagram's circle
 
-    python scripts/animora_logo.py [outdir]
+    python scripts/wondoodle_logo.py [outdir]
 """
 import math
 import os
@@ -19,7 +19,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else "branding/animora"
+OUT = sys.argv[1] if len(sys.argv) > 1 else "branding/wondoodle"
 BLACK = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
 SS = 4
 
@@ -207,7 +207,7 @@ def horizontal(bg, text_color, h=700, sparkle=GOLD):
     mark = with_shadow(buddy(int(h * 0.95)), (15, 5, 40) if bg is VIOLET_OUT else (190, 110, 90),
                        alpha=0.35)
     font = ImageFont.truetype(BLACK, int(h * 0.36))
-    tb = font.getbbox("animora")
+    tb = font.getbbox("wondoodle")
     tw = tb[2] - tb[0]
     pad = int(h * 0.10)
     w = pad * 2 + mark.width + tw - int(h * 0.08)
@@ -219,7 +219,7 @@ def horizontal(bg, text_color, h=700, sparkle=GOLD):
     d = ImageDraw.Draw(img)
     tx = pad + mark.width - int(h * 0.13) - tb[0]
     ty = (h - (tb[3] - tb[1])) // 2 - tb[1]
-    d.text((tx, ty), "animora", font=font, fill=text_color)
+    d.text((tx, ty), "wondoodle", font=font, fill=text_color)
     # sparkle dotting the "i"
     ib = font.getbbox("an")
     star(d, tx + tb[2] + h * 0.05, ty + tb[1] - h * 0.02, h * 0.055, sparkle)
@@ -255,7 +255,7 @@ def horizontal_transparent(h):
     """White wordmark + mark on a transparent canvas (for dark backgrounds)."""
     mark = with_shadow(buddy(int(h * 0.95)), (15, 5, 40), alpha=0.35)
     font = ImageFont.truetype(BLACK, int(h * 0.36))
-    tb = font.getbbox("animora")
+    tb = font.getbbox("wondoodle")
     pad = int(h * 0.10)
     w = pad * 2 + mark.width + (tb[2] - tb[0]) - int(h * 0.08)
     img = solid((w, h), (0, 0, 0), 0)
@@ -263,7 +263,7 @@ def horizontal_transparent(h):
     d = ImageDraw.Draw(img)
     tx = pad + mark.width - int(h * 0.13) - tb[0]
     ty = (h - (tb[3] - tb[1])) // 2 - tb[1]
-    d.text((tx, ty), "animora", font=font, fill=(255, 255, 255))
+    d.text((tx, ty), "wondoodle", font=font, fill=(255, 255, 255))
     ib = font.getbbox("an")
     star(d, tx + tb[2] + h * 0.05, ty + tb[1] - h * 0.02, h * 0.055, GOLD)
     return img
@@ -281,13 +281,13 @@ def circle(img, size):
 def main():
     os.makedirs(OUT, exist_ok=True)
     p = profile("violet")
-    p.convert("RGB").save(os.path.join(OUT, "animora_profile.png"))
+    p.convert("RGB").save(os.path.join(OUT, "wondoodle_profile.png"))
     pc = profile("cream")
-    pc.convert("RGB").save(os.path.join(OUT, "animora_profile_cream.png"))
-    buddy(1080).save(os.path.join(OUT, "animora_icon_transparent.png"))
-    horizontal(CREAM, INK, sparkle=PINK).convert("RGB").save(os.path.join(OUT, "animora_logo_light.png"))
-    horizontal(VIOLET_OUT, (255, 255, 255)).convert("RGB").save(os.path.join(OUT, "animora_logo_dark.png"))
-    banner().convert("RGB").save(os.path.join(OUT, "animora_youtube_banner.png"))
+    pc.convert("RGB").save(os.path.join(OUT, "wondoodle_profile_cream.png"))
+    buddy(1080).save(os.path.join(OUT, "wondoodle_icon_transparent.png"))
+    horizontal(CREAM, INK, sparkle=PINK).convert("RGB").save(os.path.join(OUT, "wondoodle_logo_light.png"))
+    horizontal(VIOLET_OUT, (255, 255, 255)).convert("RGB").save(os.path.join(OUT, "wondoodle_logo_dark.png"))
+    banner().convert("RGB").save(os.path.join(OUT, "wondoodle_youtube_banner.png"))
     sheet = solid((1000, 440), (16, 18, 24))
     x = 40
     for im in (p, pc):
@@ -296,7 +296,7 @@ def main():
         x += 340
     sheet.alpha_composite(circle(p, 56), (760, 60))
     sheet.alpha_composite(circle(pc, 56), (840, 60))
-    sheet.convert("RGB").save(os.path.join(OUT, "animora_preview.png"))
+    sheet.convert("RGB").save(os.path.join(OUT, "wondoodle_preview.png"))
 
 
 if __name__ == "__main__":
