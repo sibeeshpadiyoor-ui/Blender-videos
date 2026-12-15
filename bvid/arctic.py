@@ -56,6 +56,7 @@ def penguin(name="Pip"):
     head = T.pivot(name + "Head", body, loc=(0.02, 0, 0.5))
     T.ellipsoid(name + "Skull", (0.17, 0.17, 0.16), navy, head,
                 loc=(0, 0, 0.06))
+    head_top = T.pivot(name + "HeadTop", head, loc=(0, 0, 0.22))
     T.ellipsoid(name + "Face", (0.1, 0.13, 0.1), cream, head,
                 loc=(0.09, 0, 0.04), outline=False)
     for s in (-1, 1):
@@ -82,7 +83,7 @@ def penguin(name="Pip"):
                 loc=(-0.24, 0, 0.06), rot=(0, 0.5, 0))
     return dict(root=root, body=body, head=head, beak_top=top, beak_bot=bot,
                 grip=grip, flippers=flippers, feet=feet, eyes=eyes,
-                belly=belly)
+                belly=belly, head_top=head_top)
 
 
 # ------------------------------------------------------------------ seagull
@@ -124,7 +125,7 @@ def seagull(name="Gulliver"):
                 loc=(0.09, 0, -0.008), outline=False)
     wings = []
     for side, s in (("L", -1), ("R", 1)):
-        inner = T.pivot(name + "WingIn" + side, body, loc=(0.03, 0.1 * s, 0.07))
+        inner = T.pivot(name + "WingIn" + side, body, loc=(0.03, 0.12 * s, 0.07))
         T.ellipsoid(name + "WingInBlade", (0.14, 0.21, 0.02), grey, inner,
                     loc=(-0.03, 0.19 * s, 0))
         outer = T.pivot(name + "WingOut" + side, inner, loc=(-0.02, 0.38 * s, 0))
