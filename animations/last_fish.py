@@ -38,7 +38,7 @@ T_BACKOFF = (20.4, 21.2)
 T_TURN = (21.0, 21.8)
 T_FLOP = 22.8
 T_HIT = 23.45           # Bruno hits the water
-T_SPLASH = 23.6
+T_SPLASH = 23.47        # spray, foam and shake start as he hits
 T_LAUNCH = 23.85        # the wave reaches them
 T_PIP_LAND = 26.7
 T_GULL_LAND = 26.9
@@ -285,7 +285,7 @@ def pose_gull(g, f, t, corr, launch_from):
     elif t < T_GULL_LAND:
         u = (t - T_LAUNCH) / (T_GULL_LAND - T_LAUNCH)
         loc = arc(launch_from, V((GULL_LAND[0], GULL_LAND[1], 0)), u, 4.2)
-        yaw = math.pi + 1.5 * TAU * sm(u)
+        yaw = math.pi + (0.5 + TAU) * sm(u)      # ends facing where it lands
         roll = TAU * 2 * sm(u)
         flap = 1.0 * math.sin(TAU * 7 * t)
         eye_big = 1.4
@@ -436,6 +436,21 @@ def key_fish(fish, fps, R, scene):
     f_head = F(T_ON_HEAD, fps)
     launch_p = (R["pip_grip"][f_launch] + R["gull_grip"][f_launch]) / 2
     mouth_open = R["bruno_mouth"][f_gulp]
+    yaw_head = R["pip_yaw"][f_head] + math.pi / 2
+
+    def held(f):
+        """Crosswise in Pip's beak, wriggling."""
+        t = (f - 1) / fps
+        wig = 0.5 * math.sin(TAU * 4 * t) * during(t, T_CATCH, 5.2, 0.1)
+        return (0, 0.3 * math.sin(TAU * 2 * t), R["pip_yaw"][f] + math.pi / 2 + wig)
+
+    def tugged(f):
+        """Lengthwise between the beaks, head towards Pip."""
+        d = R["gull_grip"][f] - R["pip_grip"][f]
+        yaw = math.atan2(d.y, d.x) + math.pi
+        tilt = math.atan2(d.z, max(math.hypot(d.x, d.y), 1e-4))
+        return (0, tilt, yaw)
+
     fish.rotation_mode = "XYZ"
     for f in range(1, scene.frame_end + 1):
         t = (f - 1) / fps
@@ -446,32 +461,37 @@ def key_fish(fish, fps, R, scene):
         elif t < T_CATCH:
             u = (t - T_LEAP) / (T_CATCH - T_LEAP)
             p = arc(hole, R["pip_grip"][fc], u, 0.55)
-            rot = (0, -TAU * 1.5 * u, 0.0)
+            # one somersault, turning to lie crosswise in his beak
+            rot = (0, -TAU * u, held(fc)[2] * sm(u))
         elif t < T_GRAB - 0.25:
             p = R["pip_grip"][f]
-            yaw = R["pip_yaw"][f]
-            wig = 0.5 * math.sin(TAU * 4 * t) * during(t, T_CATCH, 5.2, 0.1)
-            rot = (0, 0.3 * math.sin(TAU * 2 * t), yaw + math.pi / 2 + wig)
+            rot = held(f)
         elif t < T_LAUNCH:
             a, b = R["pip_grip"][f], R["gull_grip"][f]
             mid = (a + b) / 2
             u = sm((t - (T_GRAB - 0.25)) / 0.25)
             p = a.lerp(mid, u)
-            d = b - a
-            yaw = math.atan2(d.y, d.x)
-            tilt = math.atan2(d.z, max(math.hypot(d.x, d.y), 1e-4))
-            rot = (0, -tilt, yaw)
+            # until both beaks are on it, turn towards its pose at the grab
+            g = tugged(f) if t >= T_GRAB else tugged(F(T_GRAB, fps))
+            h = held(f)
+            dyaw = (g[2] - h[2] + math.pi) % TAU - math.pi
+            rot = (0, h[1] + (g[1] - h[1]) * u, h[2] + dyaw * u)
+            if t >= T_GRAB:
+                rot = (0, g[1], h[2] + dyaw)
         elif t < T_GULP:
             u = (t - T_LAUNCH) / (T_GULP - T_LAUNCH)
             p = arc(launch_p, mouth_open, u, 13.0)
-            rot = (TAU * 3 * u, TAU * 2 * u, 0)
+            r0 = tugged(f_launch - 1)
+            rot = (TAU * 3 * u, r0[1] + TAU * 2 * u, r0[2])
         elif t < T_BURP + 0.05:
             p = R["bruno_mouth"][f]
+            r0 = tugged(f_launch - 1)
+            rot = (0, r0[1], r0[2])          # as it went in
             s = 0.0 if t > T_GULP + 0.04 else 1.0
         elif t < T_ON_HEAD:
             u = (t - (T_BURP + 0.05)) / (T_ON_HEAD - T_BURP - 0.05)
             p = arc(R["bruno_mouth"][f_burp], R["pip_head_top"][f_head], u, 1.6)
-            rot = (0, TAU * 1.25 * u, -math.pi / 2)
+            rot = (0, TAU * sm(u), -math.pi / 2 + (yaw_head + math.pi / 2) * sm(u))
         else:
             p = R["pip_head_top"][f] + V((0, 0, 0.03))
             flop = 0.35 * during(t, 34.55, 34.85, 0.1) * math.sin(TAU * 6 * t)

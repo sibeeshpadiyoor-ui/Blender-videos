@@ -201,7 +201,7 @@ def main():
     put(whoosh(0.5, 400, 5000), L.T_LAUNCH - 0.2, 1.2, -0.1)        # the wave
     put(slide(700, 1700, 1.4), L.T_LAUNCH + 0.05, 0.4, -0.3)        # Pip: "wheee"
     put(squawk(0.7, 1100), L.T_LAUNCH + 0.1, 0.9, 0.3)
-    t = L.T_SPLASH + 0.5
+    t = L.T_HIT + 0.5
     while t < 25.6:                                                  # spray patters down
         put(little_splash() * 0.4, t, 0.5, rng.uniform(-0.6, 0.6))
         t += rng.uniform(0.08, 0.2)

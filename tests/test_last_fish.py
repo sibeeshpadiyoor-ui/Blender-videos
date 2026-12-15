@@ -1,5 +1,7 @@
 """The Last Fish: the fish is where the story needs it, feet stay on the
 ice, nobody passes through Bruno, and the splash lands them on the shelf."""
+import math
+
 import pytest
 from mathutils import Vector
 
@@ -77,3 +79,20 @@ def test_land_on_ice_after_splash(ep):
         p = R[key][f(27.5)]
         assert p.y < X.SHELF_EDGE_Y - 0.3, key
         assert -0.02 <= p.z <= 0.05, (key, p.z)
+
+
+def test_no_rotation_snaps(ep):
+    """No character or the fish flips round in a single frame."""
+    scene = ep["scene"]
+    objs = {"fish": ep["fish"], "pip": ep["pip"]["root"], "gull": ep["gull"]["root"]}
+    prev = {}
+    for fr in range(1, 865):
+        scene.frame_set(fr)
+        for k, o in objs.items():
+            q = o.matrix_world.to_quaternion()
+            visible = o.matrix_world.to_scale().length > 1e-3
+            if k in prev and visible and prev[k][1]:
+                a = prev[k][0].rotation_difference(q).angle
+                a = min(a, math.tau - a)      # q and -q are the same turn
+                assert a < 1.0, (k, round((fr - 1) / FPS, 2), round(a, 2))
+            prev[k] = (q, visible)
