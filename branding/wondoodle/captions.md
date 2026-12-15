@@ -1,4 +1,4 @@
-# Wondoodle: captions for The Waterhole
+# Wondoodle: captions for every video
 
 Each episode has two versions:
 - Shorts / Reels (vertical)
@@ -94,6 +94,54 @@ Copy the block for each platform. On YouTube Shorts, the title is what shows on 
 
 **Tags:**
 > funny animation, 3d animation, animated short film, cartoon for kids, funny animals cartoon, giraffe cartoon, elephant sneeze, itch cartoon, the waterhole, wondoodle, blender animation, family friendly cartoon
+
+---
+
+## Episode 3: The Last Fish
+
+### YouTube Shorts
+**Title:**
+> He caught ONE fish… and this happened 🐧🐟 #shorts
+
+**Description:**
+> Pip finally catches a fish. A greedy seagull wants it. A sleeping walrus is NOT happy about it. 😂
+>
+> 🎬 Wondoodle: The Last Fish
+> Subscribe to Wondoodle for more funny 3D animated shorts!
+>
+> #shorts #animation #3danimation #funnyanimals #cartoon #penguin #walrus #wondoodle
+
+### Instagram Reels / Facebook
+> When someone tries to steal your food 😤🐟
+> A penguin, a seagull, one fish… and a walrus who just wanted a nap. 🦭💥
+>
+> 🎬 Wondoodle: "The Last Fish"
+> Tag the friend who always steals your fries 👇
+> Follow @wondoodle for more!
+>
+> #animation #3danimation #blender #funnyanimals #cartoon #reels #penguin #seagull #walrus #wondoodle
+
+### YouTube (16:9)
+**Title:**
+> The Last Fish 🐧🐟 | Funny 3D Animated Short | Wondoodle
+
+**Description:**
+> On a frozen shore at sunset, little Pip the penguin finally catches a fish. Then Gulliver the seagull swoops in for it. 🐦 Their tug-of-war spins across the ice… right into Bruno, a VERY sleepy walrus. 🦭 What happens next is one giant SPLASH, one GULP… and one very unexpected BURP. 😂
+>
+> Who deserved the fish? Tell us in the comments 👇
+>
+> 🎬 Wondoodle: funny 3D animated shorts
+> 📺 New characters, new stories, every episode
+>
+> 🔔 Subscribe for new animated shorts: stories that make you laugh & think.
+>
+> #animation #3danimation #cartoon #funnyanimals #shortfilm #wondoodle
+
+**Tags:**
+> funny animation, 3d animation, animated short film, cartoon for kids, funny animals cartoon, penguin cartoon, walrus cartoon, seagull cartoon, funny penguin, wondoodle, blender animation, family friendly cartoon
+
+**Pinned comment:**
+> Team Pip 🐧 or Team Gulliver 🐦? (Bruno is clearly the real winner 🦭😂)
 
 ---
 
