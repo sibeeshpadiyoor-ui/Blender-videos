@@ -58,6 +58,9 @@ GULL_LAND = (1.05, -0.75)
 PIP_GRIP = (0.23, 0.565)    # Pip's grip at rest: forward, up (from root)
 GULL_GRIP = (0.32, 0.435)
 GAP = 0.2                   # between the two beaks on the fish
+HOPS = (21.1, 21.5, 21.95, 22.3)   # Bruno's hops as he turns to the sea
+HOP_LEN = 0.28
+HOP_PUFF_DELAY = HOP_LEN           # snow kicks up as each hop lands
 FLOAT_Z = X.SEA_Z - 0.25     # head and shoulders clear of the ice edge
 
 
@@ -153,8 +156,10 @@ def pose_pip(p, f, t, launch_from):
         loc = arc(launch_from, V((PIP_LAND[0], PIP_LAND[1], 0)), u, 3.6)
         yaw = launch_from_yaw(t) * (1 - sm(u)) + (-math.pi / 2 - 2 * TAU) * sm(u)
         roll = 0.9 * math.sin(math.pi * u)
-        flap = 1.4 + 0.5 * math.sin(TAU * 4 * t)
-        eye_big = 1.3
+        k = sm(u * 5)                       # ease out of the tug pose
+        flap = 0.6 + (0.8 + 0.5 * math.sin(TAU * 4 * t)) * k * (1 - sm((u - 0.85) / 0.15))
+        eye_big = 1.45 - 0.15 * k
+        body_pitch = tug_body(T_LAUNCH) * (1 - sm(u * 4))
     else:
         loc, yaw = V((PIP_LAND[0], PIP_LAND[1], 0)), -math.pi / 2
 
@@ -177,28 +182,29 @@ def pose_pip(p, f, t, launch_from):
         head_pitch = -0.2 * joy
         # hears the gull: looks up to the left
         look = during(t, 7.95, 8.75, 0.15)
-        head_yaw = -0.8 * look
+        head_yaw = pip_look_yaw(t)
         head_pitch -= 0.35 * look
         eye_big = 1.0 + 0.35 * look
     elif t < T_LAUNCH:
         # tug: leaning back, feet scrabbling
         pull = 0.5 + 0.5 * math.sin(TAU * 1.1 * (t - T_GRAB) + math.pi)
-        body_pitch = -0.18 - 0.12 * pull
+        k = sm((t - T_GRAB) / 0.3)          # ease into the tug
+        body_pitch = tug_body(t) * k
         roll = 0.1 * math.sin(TAU * 2.2 * t) * during(t, T_GRAB, 17.6)
-        flap = 0.5 + 0.7 * pull
+        flap = 0.25 + (0.25 + 0.7 * pull) * k
         eye_s = min(eye_s, 1 - 0.75 * during(t, 10.0, 12.3, 0.15))  # straining
         # crash, then the slow look back at what he hit
-        body_pitch += 0.25 * during(t, 17.9, 18.5, 0.12)
         sq = 1 - 0.12 * during(t, 18.15, 18.35, 0.06)
         look = during(t, 18.9, T_BACKOFF[0], 0.35)
         head_yaw = 1.3 * look
         head_pitch -= 0.3 * look
-        eye_big = 1.0 + 0.45 * during(t, 19.3, 23.7, 0.15)
+        eye_big = 1.0 + 0.45 * during(t, 19.3, T_LAUNCH + 1, 0.15)
         # watching Bruno over his shoulder while they back off
         w = during(t, T_BACKOFF[1] - 0.2, T_LAUNCH, 0.3)
         head_yaw += 1.0 * w
         head_pitch -= 0.25 * w
-        flap = flap * (1 - during(t, 18.8, T_LAUNCH, 0.3)) + 0.6 * during(t, 18.8, T_LAUNCH, 0.3)
+        still = during(t, 18.8, T_LAUNCH + 1, 0.3)
+        flap = flap * (1 - still) + 0.6 * still
     elif t >= T_PIP_LAND:
         land = t - T_PIP_LAND
         sq = 1 - 0.3 * math.exp(-land / 0.12) * math.cos(land * 25)
@@ -206,14 +212,14 @@ def pose_pip(p, f, t, launch_from):
         roll = 0.15 * math.sin(TAU * 1.3 * land) * math.exp(-land / 0.8)
         up = during(t, 27.2, 28.7, 0.25)
         head_pitch = -0.6 * up
-        eye_big = 1.0 + 0.3 * up
+        eye_big = 1.0 + 0.3 * max(up, 1 - sm(land / 0.3))
         # SPLAT: fish on the head, then the deadpan stare
         hit = t - T_ON_HEAD
         if hit >= 0:
             sq *= 1 - 0.14 * math.exp(-hit / 0.1) * math.cos(hit * 30)
             eye_s = min(eye_s, seq(t, [(T_ON_HEAD, 1.0), (T_ON_HEAD + 0.08, 0.08),
                                        (32.7, 0.08), (33.1, 0.55)]))
-        flap = 0.12
+        flap = 0.12 + 0.48 * (1 - sm(land / 0.3))
         head_yaw = 0.0
     key_obj(p["root"], f, loc=tuple(loc), rot=(roll, 0, yaw))
     key_obj(p["body"], f, rot=(0, body_pitch, 0), scale=(1 / math.sqrt(sq), 1 / math.sqrt(sq), sq))
@@ -237,6 +243,17 @@ def pose_pip(p, f, t, launch_from):
 _launch = {}
 
 
+def tug_body(t):
+    """Pip leaning back on the fish (body pitch) during the tug."""
+    pull = 0.5 + 0.5 * math.sin(TAU * 1.1 * (t - T_GRAB) + math.pi)
+    return -0.18 - 0.12 * pull + 0.25 * during(t, 17.9, 18.5, 0.12)
+
+
+def pip_look_yaw(t):
+    """Pip's glance up at the gull before it grabs the fish."""
+    return -0.8 * during(t, 7.95, 8.75, 0.15)
+
+
 def launch_from_yaw(t):
     return _launch.get("pip_yaw", -math.pi / 2)
 
@@ -257,7 +274,7 @@ def pose_gull(g, f, t, corr, launch_from):
     eye_big = 1.0
     if t < 7.7:
         loc, yaw = GULL_HIDE, 0.0
-        fold = 0.0
+        pitch, eye_big, legs = 0.35, 1.2, 0.8     # as it starts its swoop
     elif t < T_GRAB:
         u = sm((t - 7.7) / (T_GRAB - 7.7))
         end, yaw = gull_place(T_GRAB, corr)
@@ -267,7 +284,7 @@ def pose_gull(g, f, t, corr, launch_from):
         flap = 0.25 * math.sin(TAU * 1.5 * t) * (1 - u) + 0.8 * math.sin(TAU * 5 * t) * u
         beak = seq(t, [(8.3, 0.0), (8.55, 1.0), (8.85, 1.0), (T_GRAB, 0.0)])
         legs = 0.8
-        eye_big = 1.2
+        eye_big = 1.2 - 0.2 * u
     elif t < T_LAUNCH:
         loc, yaw = gull_place(t, corr)
         pull = 0.5 + 0.5 * math.sin(TAU * 1.1 * (t - T_GRAB))
@@ -276,7 +293,7 @@ def pose_gull(g, f, t, corr, launch_from):
         legs = 0.6 + 0.3 * pull
         eye_s = min(eye_s, 1 - 0.5 * during(t, 13.0, 15.0, 0.2))
         # sees Bruno first: eyes pop
-        shock = during(t, 19.0, T_LAUNCH, 0.12)
+        shock = during(t, 19.0, T_LAUNCH + 1, 0.25)
         eye_big = 1.0 + 0.6 * shock
         head_pitch = -0.3 * shock
         w = during(t, T_BACKOFF[1] - 0.2, T_LAUNCH, 0.3)
@@ -288,12 +305,15 @@ def pose_gull(g, f, t, corr, launch_from):
         yaw = math.pi + (0.5 + TAU) * sm(u)      # ends facing where it lands
         roll = TAU * 2 * sm(u)
         flap = 1.0 * math.sin(TAU * 7 * t)
-        eye_big = 1.4
+        eye_big = 1.6 - 0.2 * sm(u * 4)
+        pull = 0.5 + 0.5 * math.sin(TAU * 1.1 * (T_LAUNCH - T_GRAB))
+        pitch = (-0.25 - 0.15 * pull) * (1 - sm(u * 4))
         legs = 1.0
     else:
         loc, yaw = V((GULL_LAND[0], GULL_LAND[1], 0)), math.pi + 0.5
         land = t - T_GULL_LAND
         fold = sm(land / 0.4)
+        eye_big = 1.0 + 0.4 * (1 - sm(land / 0.4))
         pitch = 0.2 * math.exp(-land / 0.2) * math.cos(land * 20)
         roll = 0.2 * math.sin(TAU * 1.1 * land) * math.exp(-land / 0.9)
         up = during(t, 27.2, 28.7, 0.25)
@@ -331,8 +351,8 @@ def bruno_place(t):
         yaw = seq(t, [(T_TURN[0], math.pi), (T_TURN[1], math.pi / 2)])
         y = seq(t, [(T_TURN[1], B0[1]), (22.5, B_EDGE[1])])
         hop = 0.0
-        for th in (21.1, 21.5, 21.95, 22.3):
-            u = (t - th) / 0.28
+        for th in HOPS:
+            u = (t - th) / HOP_LEN
             if 0 <= u <= 1:
                 hop = 0.09 * 4 * u * (1 - u)
         pitch = seq(t, [(22.2, 0.0), (22.7, -0.45)])
@@ -380,7 +400,8 @@ def pose_bruno(b, f, t):
         eye_s = seq(t, [(T_WAKE, 0.06), (T_WAKE + 0.12, 1.0)])
         head_pitch = seq(t, [(T_WAKE + 0.2, 0.3), (19.9, -0.1)])
         head_yaw = seq(t, [(19.5, 0.0), (20.0, 0.75)])
-        lid_dz = seq(t, [(T_WAKE + 0.1, 0.05), (19.9, 0.0), (20.4, -0.005)])  # grumpy
+        lid_dz = seq(t, [(T_WAKE, -0.01), (T_WAKE + 0.3, 0.05), (19.9, 0.0),
+                         (20.4, -0.005)])  # grumpy
         sz = 1 + 0.05 * during(t, 20.2, 20.9, 0.2) * math.sin(TAU * 4 * u)  # grumble
     elif t < T_HIT:
         head_yaw = seq(t, [(T_TURN[0], 0.75), (T_TURN[1], 0.0)])
@@ -389,6 +410,7 @@ def pose_bruno(b, f, t):
         jaw = 0.25 * during(t, 22.5, 23.3, 0.15)
     else:
         eye_s = 0.06 if t < 26.0 else 1.0
+        lid_dz = seq(t, [(T_HIT, 0.0), (T_HIT + 0.5, 0.05)])
         # content float, then the fish
         content = t < 27.6
         if content:
@@ -417,12 +439,11 @@ def pose_bruno(b, f, t):
         key_obj(lid, f, loc=(0.2, 0.2 * s, 0.16 + lid_dz))
     for e in b["eyes"]:
         key_obj(e, f, scale=(1, 1, eye_s))
-    flip = 0.0
-    if T_TURN[0] < t < 22.7:
-        flip = 0.35 * math.sin(TAU * 2.2 * t)
+    flip = 0.35 * math.sin(TAU * 2.2 * t) * during(t, T_TURN[0], 22.7, 0.2)
     for s, fl in zip((-1, 1), b["flippers"]):
         key_obj(fl, f, rot=(0, 0, s * flip))
-    key_obj(b["tail"], f, rot=(0, -0.2 * math.sin(TAU * 0.33 * t) if asleep else 0.0, 0))
+    wag = 1 - sm((t - T_WAKE) / 0.6)        # dozy tail flicks settle as he wakes
+    key_obj(b["tail"], f, rot=(0, -0.2 * math.sin(TAU * 0.33 * t) * wag, 0))
 
 
 # ============================================================== the fish
@@ -442,7 +463,8 @@ def key_fish(fish, fps, R, scene):
         """Crosswise in Pip's beak, wriggling."""
         t = (f - 1) / fps
         wig = 0.5 * math.sin(TAU * 4 * t) * during(t, T_CATCH, 5.2, 0.1)
-        return (0, 0.3 * math.sin(TAU * 2 * t), R["pip_yaw"][f] + math.pi / 2 + wig)
+        return (0, 0.3 * math.sin(TAU * 2 * t),
+                R["pip_yaw"][f] + pip_look_yaw(t) + math.pi / 2 + wig)
 
     def tugged(f):
         """Lengthwise between the beaks, head towards Pip."""
@@ -607,7 +629,7 @@ def zzz(scene, fps, head_top):
     mat = T.flat("Zzz", (1.0, 0.95, 0.85), 1.0)
     for i in range(6):
         o = T._object("Zzz", T.ellipsoid_bm(1, 1, 1, segs=10, rings=6), mat, outline=False)
-        t0 = 0.6 + i * 2.9
+        t0 = 0.6 + i * 3.0
         f0, f1 = F(t0, fps), F(min(t0 + 2.4, T_CRASH), fps)
         key_obj(o, f0 - 1, loc=tuple(head_top[f0]), scale=(0, 0, 0))
         for f in range(f0, f1 + 1):
@@ -777,7 +799,8 @@ def build(scene, fmt, **_):
     snow_puff(scene, fps, R["pip_body"][F(T_CRASH, fps)], T_CRASH, 8, 0.5, 0.12)
     snow_puff(scene, fps, R["pip_feet"][F(T_PIP_LAND, fps)], T_PIP_LAND - 0.03, 10, 0.6)
     snow_puff(scene, fps, R["gull_feet"][F(T_GULL_LAND, fps)], T_GULL_LAND - 0.03, 8, 0.5, 0.12)
-    for tb in (21.2, 21.6, 22.05, 22.4):
+    for th in HOPS:
+        tb = th + HOP_PUFF_DELAY
         p = R["bruno_body"][F(tb, fps)]
         snow_puff(scene, fps, V((p.x, p.y - 0.6, 0)), tb, 6, 0.5, 0.14)
 

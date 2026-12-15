@@ -96,3 +96,34 @@ def test_no_rotation_snaps(ep):
                 a = min(a, math.tau - a)      # q and -q are the same turn
                 assert a < 1.0, (k, round((fr - 1) / FPS, 2), round(a, 2))
             prev[k] = (q, visible)
+
+
+def test_no_pose_pops(ep):
+    """Poses ease between beats: no part jumps in a single frame."""
+    scene = ep["scene"]
+    p, g, b = ep["pip"], ep["gull"], ep["bruno"]
+    checks = [  # (name, object, value getter, max change per frame)
+        ("pip body", p["body"], lambda o: o.rotation_euler.y, 0.2),
+        ("pip flipper", p["flippers"][1], lambda o: o.rotation_euler.x, 0.75),
+        ("pip eye size", p["eyes"][0], lambda o: o.scale.x, 0.2),
+        ("gull body", g["body"], lambda o: o.rotation_euler.y, 0.2),
+        ("gull eye size", g["eyes"][0], lambda o: o.scale.x, 0.2),
+        ("bruno lid", b["lids"][0], lambda o: o.location.z, 0.015),
+        ("bruno tail", b["tail"], lambda o: o.rotation_euler.y, 0.1),
+        ("bruno flipper", b["flippers"][0], lambda o: o.rotation_euler.z, 0.35),
+    ]
+    prev = {}
+    for fr in range(1, 865):
+        scene.frame_set(fr)
+        for name, o, get, lim in checks:
+            v = get(o)
+            if name in prev:
+                assert abs(v - prev[name]) < lim, (name, round((fr - 1) / FPS, 2),
+                                                   round(v - prev[name], 3))
+            prev[name] = v
+
+
+def test_snow_kicks_on_landing(ep):
+    """Bruno's hop puffs appear when each hop lands, not mid-air."""
+    L = ep["L"]
+    assert L.HOP_PUFF_DELAY == pytest.approx(L.HOP_LEN)

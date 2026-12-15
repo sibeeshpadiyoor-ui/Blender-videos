@@ -224,8 +224,10 @@ def main():
     put(whoosh(0.8, 500, 4000), L.T_BURP + 0.1, 0.8, 0.0)
     put(splat(), L.T_ON_HEAD, 1.3, -0.2)
     put(boing(500, 0.35), L.T_ON_HEAD + 0.02, 0.4, -0.2)
-    for k in range(10):
-        put(chuckle(), 32.2 + k * 0.19, 1.0, 0.4)
+    k = 0
+    while 32.2 + k * 0.19 < 35.2:                                    # laughs as long as he does
+        put(chuckle(), 32.2 + k * 0.19, 1.0 - 0.4 * (k * 0.19 / 3.0), 0.4)
+        k += 1
     put(ding(), L.T_STARE, 1.0, 0.0)
 
     out = B.mix[: int(SR * DUR)]
