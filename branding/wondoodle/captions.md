@@ -1,0 +1,106 @@
+# Wondoodle: captions for The Waterhole
+
+Each episode has two versions:
+- Shorts / Reels (vertical)
+- YouTube (16:9)
+
+Copy the block for each platform. On YouTube Shorts, the title is what shows on the video. On Instagram, only the first line shows before "more", so the hook comes first.
+
+---
+
+## Episode 1: Last Drop
+
+### YouTube Shorts
+**Title** (under 100 characters):
+> The giraffe just wanted ONE sip 💧😂 #shorts
+
+**Description:**
+> A thirsty giraffe, a greedy elephant and a hippo who saw it all. Who gets the last drop? 💧
+>
+> 🎬 The Waterhole, Episode 1: Last Drop
+> Subscribe to Wondoodle for more funny 3D animated shorts!
+>
+> #shorts #animation #3danimation #funnyanimals #cartoon #giraffe #elephant #wondoodle
+
+### Instagram Reels / Facebook
+> She stretched. She slipped. She did the splits. 🦒💦
+> All for ONE last drop of water… worth it? 😂
+>
+> 🎬 The Waterhole, Ep. 1: "Last Drop"
+> Follow @wondoodle for more 👉
+>
+> #animation #3danimation #blender #funnyanimals #cartoon #reels #giraffe #elephant #hippo #wondoodle
+
+### YouTube (16:9)
+**Title:**
+> The Last Drop 💧 | The Waterhole Ep. 1 | Funny 3D Animated Short
+
+**Description:**
+> The waterhole is almost dry, and a thirsty giraffe will do anything for a sip: stretch, slip and even do the splits. But a big, thirsty elephant has other plans… Who will get the very last drop? 💧
+>
+> 🎬 The Waterhole: a funny 3D animated series by Wondoodle
+> 📺 Episode 1: Last Drop
+> 👉 Next: Episode 2, The Itch
+>
+> 🔔 Subscribe for new animated shorts: stories that make you laugh & think.
+>
+> #animation #3danimation #cartoon #funnyanimals #shortfilm #wondoodle
+
+**Tags:**
+> funny animation, 3d animation, animated short film, cartoon for kids, funny animals cartoon, giraffe cartoon, elephant cartoon, hippo cartoon, the waterhole, wondoodle, blender animation, family friendly cartoon
+
+---
+
+## Episode 2: The Itch
+
+### YouTube Shorts
+**Title:**
+> When you have an itch you CAN'T reach 😩🦒 #shorts
+
+**Description:**
+> One tiny fly. One giant itch. Zero ways to scratch it… until the elephant helps. Kind of. 😂
+>
+> 🎬 The Waterhole, Episode 2: The Itch
+> Subscribe to Wondoodle for more funny 3D animated shorts!
+>
+> #shorts #animation #3danimation #funnyanimals #cartoon #giraffe #elephant #wondoodle
+
+### Instagram Reels / Facebook
+> POV: you have an itch you can't reach 😩🦒
+> She spun. She kicked. She got flung by a tree. Then the elephant sneezed. 🤧💥
+>
+> 🎬 The Waterhole, Ep. 2: "The Itch"
+> Tag a friend who'd scratch your back 👇
+> Follow @wondoodle for more!
+>
+> #animation #3danimation #blender #funnyanimals #cartoon #reels #relatable #giraffe #elephant #wondoodle
+
+### YouTube (16:9)
+**Title:**
+> The Itch 🦒🤧 | The Waterhole Ep. 2 | Funny 3D Animated Short
+
+**Description:**
+> A tiny fly lands on the giraffe's neck, right where she can't reach. She spins, she kicks, she rubs on a tree (bad idea 🌳💥). The hippo tries to help, and so does the elephant… until his trunk gets a visitor. ACHOO! 🤧
+>
+> Will she ever get rid of that itch? 😂
+>
+> 🎬 The Waterhole: a funny 3D animated series by Wondoodle
+> 📺 Episode 2: The Itch
+> ⬅️ Missed Episode 1? Watch "Last Drop" on the channel!
+>
+> 🔔 Subscribe for new animated shorts: stories that make you laugh & think.
+>
+> #animation #3danimation #cartoon #funnyanimals #shortfilm #wondoodle
+
+**Tags:**
+> funny animation, 3d animation, animated short film, cartoon for kids, funny animals cartoon, giraffe cartoon, elephant sneeze, itch cartoon, the waterhole, wondoodle, blender animation, family friendly cartoon
+
+---
+
+## Pinned comment (YouTube, every video)
+> Which animal was your favourite: 🦒, 🐘 or 🦛? 👇 New Wondoodle shorts every week!
+
+## Tips
+- Post the Short first, then the 16:9 version a day or two later. Link the Short to the long video with YouTube's "Related video" option.
+- Thumbnail for the 16:9 videos: use the funniest frame. For Ep. 1 that's the giraffe doing the splits; for Ep. 2, the ACHOO blast.
+- Under YouTube settings, mark the videos "Made for kids: No" unless you're aiming them only at children. "Yes" turns off comments and notifications.
