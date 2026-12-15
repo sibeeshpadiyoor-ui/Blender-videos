@@ -97,6 +97,45 @@ Copy the block for each platform. On YouTube Shorts, the title is what shows on 
 
 ---
 
+## Channel intro (3 s, Play Buddy)
+
+Post this first, as the channel's hello. It works as a YouTube Short, an Instagram Reel and the YouTube channel trailer.
+
+### YouTube Shorts
+**Title:**
+> Hi, I'm Play Buddy 👋✨ Welcome to Wondoodle! #shorts
+
+**Description:**
+> Welcome to Wondoodle: funny 3D animated shorts that make you laugh & think. 🎬
+> New stories, new characters, lots of giggles. Subscribe so you don't miss one! 🔔
+>
+> #shorts #wondoodle #animation #3danimation #cartoon #newchannel
+
+### Instagram Reels / Facebook
+> Say hi to Play Buddy! 👋✨
+> Welcome to Wondoodle, where every short is a little wonder. 🎬
+> Funny 3D animated stories are coming soon… follow so you don't miss the first one! 🔔
+>
+> #wondoodle #animation #3danimation #cartoon #animatedshorts #reels #comingsoon #newchannel
+
+### YouTube channel trailer (horizontal version)
+**Title:**
+> Welcome to Wondoodle ✨ | Funny 3D Animated Shorts
+
+**Description:**
+> Hi, I'm Play Buddy! 👋 Welcome to Wondoodle: a home for funny, heart-warming 3D animated shorts that make you laugh & think.
+>
+> 🎬 Original stories with new characters
+> 😂 Slapstick comedy for all ages
+> 🔔 New shorts every week; subscribe and hit the bell!
+>
+> #wondoodle #animation #3danimation #cartoon #animatedshorts
+
+**Pinned comment:**
+> What should Play Buddy animate next? Drop your ideas below 👇✨
+
+---
+
 ## Pinned comment (YouTube, every video)
 > Which animal was your favourite: 🦒, 🐘 or 🦛? 👇 New Wondoodle shorts every week!
 
