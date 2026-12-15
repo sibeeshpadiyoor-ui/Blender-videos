@@ -271,7 +271,7 @@ def pose_elephant(e, f, t, spot, ik_cache, plan):
     ah = sum(0.09 * during(t, a0, a0 + 0.35, 0.12) for a0 in (27.75, 28.35, 28.95))
     psi = seq(t, [(0, 0.16), (T_WAKE, 0.16), (T_WAKE + 0.4, 0.04),
                   (T_EWALK[1], 0.04), (25.0, -0.12), (T_SCRATCH[1], -0.12),
-                  (27.6, -0.22), (T_ACHOO - 0.05, -0.38), (T_ACHOO + 0.06, 0.3),
+                  (27.6, -0.22), (T_ACHOO - 0.05, -0.38), (T_ACHOO + 0.06, 0.08),
                   (30.2, 0.05), (36, 0.05)]) - ah
     psi += 0.05 * walk * math.sin(2 * ph)
     key_obj(e["head"], f, rot=(0, psi, 0))
@@ -303,7 +303,7 @@ def pose_elephant(e, f, t, spot, ik_cache, plan):
             w = 1.0
         else:
             k = sm((t - T_ACHOO) / 0.08)
-            tgt = (1.7 + 0.9 * k, 3.5 - 1.2 * k)
+            tgt = (1.7 + 0.2 * k, 3.5 - 0.5 * k)   # stops short of her, aimed at her face
             w = 1 - sm((t - 30.0) / 0.8)
         mode = (tgt, w)
     phi, k = -0.035, 1.0
@@ -484,11 +484,11 @@ def puff_obj(mat):
     return T._object("Puff", T.ellipsoid_bm(1, 1, 1, segs=12, rings=8), mat, outline=False)
 
 
-def achoo_blast(scene, fps, tip, gface, rng):
+def achoo_blast(scene, fps, tip, gface, ehead, rng):
     mat = T.toon("SneezeAir", (0.98, 0.93, 0.85), rough=1.0, sheen=0.0, fuzz=0)
     f0 = 1 + round(T_ACHOO * fps)
-    p0 = tip[f0]
-    aim = (gface[f0] - p0)
+    p0 = tip[f0 + 2]     # where the trunk points once it has snapped forward
+    aim = (gface[f0] - ehead[f0])      # from the elephant, straight at her
     aim.z = 0
     aim = aim.normalized() if aim.length > 1e-3 else SNEEZE_DIR
     for i in range(26):
@@ -528,10 +528,23 @@ def landing_dust(scene, fps, center, t0, count=12, spread=1.1):
 
 
 def dizzy_stars(scene, fps, head):
-    mat = T.flat("DizzyStar", (1.0, 0.85, 0.3), 3.0)
+    import bmesh
+    mat = T.flat("DizzyStar", (1.0, 0.8, 0.22), 1.1)
     stars = []
     for i in range(5):
-        s = T.ellipsoid("DizzyStar", (0.05, 0.05, 0.05), mat, head, outline=False)
+        bm = bmesh.new()
+        rim = []
+        for j in range(10):
+            a = TAU * j / 10
+            r = 0.075 if j % 2 == 0 else 0.032
+            rim.append(bm.verts.new((r * math.cos(a), 0, r * math.sin(a))))
+        front, back = bm.verts.new((0, -0.025, 0)), bm.verts.new((0, 0.025, 0))
+        for j in range(10):
+            a, b = rim[j], rim[(j + 1) % 10]
+            bm.faces.new((front, a, b))
+            bm.faces.new((back, b, a))
+        s = T._object("DizzyStar", bm, mat, outline=False, smooth=False)
+        T.place(s, head)
         stars.append(s)
     for f in range(1, scene.frame_end + 1):
         t = (f - 1) / fps
@@ -540,7 +553,8 @@ def dizzy_stars(scene, fps, head):
             a = TAU * (i / 5) + 5.0 * t
             sc = vis * (1 + 0.25 * math.sin(9 * t + i))
             key_obj(s, f, loc=(0.1 + 0.34 * math.cos(a), 0.34 * math.sin(a),
-                               0.48 + 0.04 * math.sin(3 * a)), scale=(sc, sc, sc))
+                               0.48 + 0.04 * math.sin(3 * a)),
+                    rot=(0, 3.0 * t + i, -a), scale=(sc, sc, sc))
 
 
 def tree_leaves(scene, fps, tree_loc, rng):
@@ -619,7 +633,8 @@ def shoot(scene, fps, cam, R):
         (22.6, lambda t: (lin(t, [(22.6, (-0.3, -9.6, 3.0)), (25.5, (-1.3, -8.4, 3.0))]),
                           lin(t, [(22.6, (-0.3, -1.2, 1.7)), (25.5, (-1.9, -1.0, 2.2))]))),
         # close: giraffe in heaven, tongue out
-        (25.5, lambda t: (tuple(g_bliss + V((0.9, -1.9, 0.0))), tuple(g_bliss + V((0, 0, -0.05))))),
+        (25.5, lambda t: (tuple(g_bliss + V((-1.9, -2.0, -0.35))),
+                          tuple(g_bliss + V((-0.25, 0.1, -0.4))))),
         # close: elephant's sneeze builds
         (27.2, lambda t: (tuple(e_sneeze + V((-1.5, -1.7 + 0.15 * (t - 27.2), 0.1))),
                           tuple(e_sneeze + V((0, 0, 0.1))))),
@@ -694,10 +709,19 @@ def build(scene, fmt, **_):
     r_trunk = TREE_S * (0.22 - 0.10 * z / (2.6 * TREE_S))
     tree_loc = Vector((sp.x + math.tan(0.12) * z, sp.y + r_trunk + 0.03, 0))
     tree = W.acacia(tuple(tree_loc), TREE_S)
-    for f in frames:
-        key_obj(tree, f, rot=(tree_tilt(tt(f)), 0, 0))
-
     A_ = record(scene, frames, {"spot": (spot_fly_o, (0, 0, 0)), "itch": (itch, (0, 0, 0))})
+    for f in frames:
+        t = tt(f)
+        tilt = tree_tilt(t)
+        if T_RUB[0] - 0.5 < t < T_SNAP:
+            # lean away at least as far as her neck pushes, so they never overlap
+            sp = A_["itch"][f]
+            z = max(sp.z, 0.5)
+            r = TREE_S * (0.22 - 0.10 * z / (2.6 * TREE_S))
+            need = sp.y + r + 0.03 - tree_loc.y
+            if need > 0:
+                tilt = min(tilt, -math.asin(min(need / z, 0.9)))
+        key_obj(tree, f, rot=(tilt, 0, 0))
 
     # elephant: stand 2.35 m from the itch, facing it, and reach with the trunk
     sp = A_["itch"][1 + round(T_SCRATCH[0] * fps)]
@@ -720,7 +744,7 @@ def build(scene, fmt, **_):
 
     animate_fly(scene, fps, fly, wings, R["spot"], R["leg"], R["tip"], rng)
     squirt(scene, fps, R["nozzle"], R["gface"], rng)
-    achoo_blast(scene, fps, R["tip"], R["gface"], rng)
+    achoo_blast(scene, fps, R["tip"], R["gface"], R["ehead"], rng)
     landing_dust(scene, fps, R["gbody"][1 + round(T_FLING_END * fps)], T_FLING_END - 0.05, 10, 0.9)
     landing_dust(scene, fps, R["gbody"][1 + round(T_SIT * fps)], T_SIT - 0.05, 12, 1.1)
     dizzy_stars(scene, fps, g["head"])
