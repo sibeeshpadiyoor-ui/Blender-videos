@@ -262,7 +262,7 @@ def main():
     fade = np.minimum(np.arange(len(out)) / (0.05 * SR), 1)[:, None]
     fade = fade * np.minimum((len(out) - np.arange(len(out))) / (0.8 * SR), 1)[:, None]
     out *= fade
-    pcm = (out * 32767).astype("<i2")
+    pcm = (np.clip(out, -0.98, 0.98) * 32767).astype("<i2")
     dst = ROOT / "output" / "audio" / "waterhole_ep1.wav"
     dst.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(dst), "wb") as w:
