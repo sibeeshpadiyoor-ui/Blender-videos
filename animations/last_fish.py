@@ -12,6 +12,7 @@ No dialogue.  Painterly look shared with the Waterhole episodes.
 import math
 import random
 
+import bpy  # noqa: F401  (also makes mathutils importable outside Blender)
 from mathutils import Vector
 
 from animations import waterhole_ep1 as W
