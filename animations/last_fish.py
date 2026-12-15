@@ -51,13 +51,13 @@ T_STARE = 33.4
 P_FISH = (-1.75, -0.05)     # Pip's fishing spot, facing the hole (+X)
 B0 = (1.9, 2.05)            # Bruno asleep, facing -X
 B_EDGE = (1.9, 2.45)        # where he rears up, facing the sea (+Y)
-B_SEA = (1.9, 4.6)          # where he floats, facing us
+B_SEA = (1.9, 4.2)          # where he floats, facing us
 PIP_LAND = (-0.6, -0.55)
 GULL_LAND = (1.05, -0.75)
 PIP_GRIP = (0.23, 0.565)    # Pip's grip at rest: forward, up (from root)
 GULL_GRIP = (0.32, 0.435)
 GAP = 0.2                   # between the two beaks on the fish
-FLOAT_Z = X.SEA_Z - 0.6
+FLOAT_Z = X.SEA_Z - 0.25     # head and shoulders clear of the ice edge
 
 
 def F(t, fps):
@@ -613,7 +613,7 @@ def shoot(scene, fps, cam, R):
 
     shots = [
         # wide: the icy shore, Pip at the hole, Bruno asleep
-        (0.0, lambda t: ((-0.4 + 0.05 * t, -6.6, 1.7), (-0.3, 1.0, 0.55))),
+        (0.0, lambda t: ((-0.1 + 0.05 * t, -6.9, 1.7), (0.05, 1.0, 0.55))),
         # close: the catch
         (2.9, lambda t: ((-1.25, -2.35, 0.85), (-1.42, 0.0, 0.42))),
         # medium: proud Pip
@@ -637,7 +637,7 @@ def shoot(scene, fps, cam, R):
         # close: Bruno floats... the fish drops in. GULP.
         (27.75, lambda t: (tuple(bhead_sea + V((0.15, -2.7, 0.35))), tuple(bhead_sea + V((0, 0, 0.1))))),
         # wide: BURP, the fish flies back
-        (30.9, lambda t: ((0.5, -7.0, 2.0), (0.6, 1.6, 0.8))),
+        (30.9, lambda t: ((-1.25, -3.1, 1.4), (1.0, 3.2, 0.3))),
         # close: fish on Pip's head; deadpan stare
         (32.3, lambda t: (tuple(pip_end + V((0.0, -1.75 + 0.06 * (t - 32.3), 0.08))),
                           tuple(pip_end))),

@@ -243,13 +243,15 @@ def ice_set(scene, rng):
     T.setup_eevee(scene)
     W.setup_painterly(scene)
     W.sky_painterly(scene)
-    W.lights_painterly()
+    sun = W.lights_painterly()
+    # a low sun on a glossy sea makes one blinding blob; keep its glint soft
+    sun.data.specular_factor = 0.25
 
     ice = T.toon("Ice", (0.7, 0.8, 0.94), rough=0.7, sheen=0.3, fuzz=0.25)
     snow = T.toon("Snow", (0.98, 0.97, 1.0), rough=0.9, sheen=0.2, fuzz=0.3)
     _ice_slab(ice)
 
-    sea_m = T.glossy("Sea", (0.04, 0.12, 0.2), rough=0.06, coat=0.0)
+    sea_m = T.glossy("Sea", (0.04, 0.12, 0.2), rough=0.22, coat=0.0)
     sea = W.disc("Sea", sea_m, r=220.0, z=SEA_Z)
 
     # the fishing hole: dark water ringed with a lip of snow
@@ -282,8 +284,9 @@ def ice_set(scene, rng):
                             (-7, 34, 10, 2.6, hill), (12, 36, 11, 3.4, hill)):
         T.ellipsoid("Hill", (rx, 4, rz), m, loc=(x, y, SEA_Z), outline=0.08)
     sun_disc = T.flat("SunDisc", (1.0, 0.86, 0.6), 6.0)
-    T.ellipsoid("SunDisc", (2.2, 2.2, 2.2), sun_disc,
-                loc=tuple(W.SUN_DIR * 90), outline=False)
+    disc = T.ellipsoid("SunDisc", (2.2, 2.2, 2.2), sun_disc,
+                       loc=tuple(W.SUN_DIR * 90), outline=False)
+    disc.visible_glossy = False     # no blinding blob of sun on the sea
     cloud = T.flat("Cloud", (1.0, 0.72, 0.6), 0.9)
     for cx, cz, s in ((-10, 20, 1.0), (13, 17, 0.8), (-2, 27, 0.7)):
         for dx, dz, r in ((0, 0, 2.2), (2.2, -0.4, 1.6), (-2.1, -0.5, 1.5),
