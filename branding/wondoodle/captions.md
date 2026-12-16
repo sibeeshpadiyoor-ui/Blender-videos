@@ -145,6 +145,54 @@ Copy the block for each platform. On YouTube Shorts, the title is what shows on 
 
 ---
 
+## Episode 4: Gnome Alone
+
+### YouTube Shorts
+**Title:**
+> He guarded his tomato ALL day… 🍅😤 #shorts
+
+**Description:**
+> Grumble the garden gnome has one job: protect his prize tomato. Dig the mole has other plans. 🕳️😂
+>
+> 🎬 Wondoodle: Gnome Alone
+> Subscribe to Wondoodle for more funny 3D animated shorts!
+>
+> #shorts #animation #3danimation #funny #cartoon #gnome #mole #wondoodle
+
+### Instagram Reels / Facebook
+> Me protecting my snacks vs. the one friend who always gets them anyway 🍅🕳️
+> A proud garden gnome, a cheeky mole, and the world's worst game of whack-a-mole. 😂
+>
+> 🎬 Wondoodle: "Gnome Alone"
+> Tag your snack thief 👇
+> Follow @wondoodle for more!
+>
+> #animation #3danimation #blender #funny #cartoon #reels #gnome #mole #garden #wondoodle
+
+### YouTube (16:9)
+**Title:**
+> Gnome Alone 🍅🕳️ | Funny 3D Animated Short | Wondoodle
+
+**Description:**
+> In a sunny vegetable garden, Grumble the gnome proudly polishes his 1st-prize tomato. Then Dig the mole pops up next to it. 🕳️ What follows is the world's worst game of whack-a-mole: Grumble's tiny shovel is always one second too late… until he conks himself. 💫 So he waits. And waits. And behind him, the tomato quietly disappears. 😱 Wait for the ending! 🍅
+>
+> Who's the real winner, Grumble or Dig? Tell us in the comments 👇
+>
+> 🎬 Wondoodle: funny 3D animated shorts
+> 📺 New characters, new stories, every episode
+>
+> 🔔 Subscribe for new animated shorts: stories that make you laugh & think.
+>
+> #animation #3danimation #cartoon #funny #shortfilm #wondoodle
+
+**Tags:**
+> funny animation, 3d animation, animated short film, cartoon for kids, garden gnome cartoon, mole cartoon, whack a mole, funny gnome, tomato, wondoodle, blender animation, family friendly cartoon
+
+**Pinned comment:**
+> Team Grumble 🍅 or Team Dig 🕳️? (That cherry tomato landing was personal 😂)
+
+---
+
 ## Channel intro (3 s, Play Buddy)
 
 Post this first, as the channel's hello. It works as a YouTube Short, an Instagram Reel and the YouTube channel trailer.
