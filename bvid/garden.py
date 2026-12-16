@@ -289,8 +289,6 @@ def garden_set(scene, rng):
                     loc=(STAKE[0] + 0.12 * math.cos(a),
                          STAKE[1] + 0.26 + 0.12 * math.sin(a), 0.05),
                     rot=(0, -0.4, a))
-    T.limb("Twine", 0.012, 0.012, 0.3, leafm, stake, loc=(0, -0.02, 0.55),
-           rot=(0, 0, -math.pi / 2), axis="X", outline=False)
     blue = T.toon("Rosette", (0.15, 0.32, 0.85))
     goldm = T.glossy("RosetteGold", (1.0, 0.8, 0.25), rough=0.25, coat=0.6)
     ros = T.pivot("RosetteRoot", stake, loc=(0.0, -0.04, 0.74),
