@@ -193,6 +193,35 @@ Copy the block for each platform. On YouTube Shorts, the title is what shows on 
 
 ---
 
+## Episode 5: Toasty
+
+### YouTube Shorts
+**Title:**
+> He just wanted ONE toasted marshmallow… 🔥🐉 #shorts
+
+**Description:**
+> Ember the baby dragon can't breathe fire. Smoke rings, bubbles, hiccups… until he REALLY tries. 🔥😂
+>
+> 🎬 Wondoodle: Toasty
+> Subscribe to Wondoodle for more funny 3D animated shorts!
+>
+> #shorts #animation #3danimation #funny #cartoon #dragon #marshmallow #wondoodle
+
+**Pinned comment:**
+> The marshmallow was perfect though 🔥 Rate Ember's cooking out of 10 👇
+
+### Instagram Reels / Facebook
+> Me trying to cook one simple thing 🔥🐉
+> A baby dragon, one marshmallow, and absolutely no fire… until there's way too much. 😂
+>
+> 🎬 Wondoodle: "Toasty"
+> Tag the friend who burns everything 👇
+> Follow @wondoodle for more!
+>
+> #animation #3danimation #blender #funny #cartoon #reels #dragon #marshmallow #camping #wondoodle
+
+---
+
 ## Channel intro (3 s, Play Buddy)
 
 Post this first, as the channel's hello. It works as a YouTube Short, an Instagram Reel and the YouTube channel trailer.
