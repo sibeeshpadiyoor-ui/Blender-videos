@@ -174,7 +174,7 @@ def pose_ember(e, f, t):
         + 0.35 * during(t, T_BITE + 0.1, T_NOTICE - 0.3, 0.2) \
         + 0.3 * during(t, T_PUFF - 0.2, T_PUFF + 0.15, 0.1)
     for c, s in zip(e["cheeks"], (-1, 1)):
-        key_obj(c, f, loc=(0.1, 0.12 * s, -0.06 + 0.02 * during(t, T_GRIN, T_PULL - 0.2, 0.3)),
+        key_obj(c, f, loc=(0.1, 0.11 * s, -0.06 + 0.02 * during(t, T_GRIN, T_PULL - 0.2, 0.3)),
                 scale=(1 + puff, 1 + puff, 1 + puff))
 
     wide, squash = eye_scale(t)
@@ -211,7 +211,7 @@ def pose_ember(e, f, t):
     lash = 0.06 + 0.3 * during(t, 18.6, T_FWOOSH, 0.6)
     freq = 0.5 + 2.2 * during(t, 18.6, T_FWOOSH, 0.6)
     for k, seg in enumerate(e["tail"]):
-        base = (math.pi + 0.6) if k == 0 else 0.45
+        base = (math.pi + 0.6) if k == 0 else 0.38
         wag = lash * math.sin(TAU * freq * t - 0.8 * k)
         flick = 0.25 * bump(t, T_NOTICE + 0.1, 0.12, 0.5) * (1 if k else 0)
         key_obj(seg, f, rot=(0, 0, base + wag + flick))
@@ -643,8 +643,8 @@ def build(scene, fmt, **_):
 
     ember = C.dragon()
     st = C.stick()
-    mouth = T.pivot("MouthSpot", ember["head"], loc=(0.24, 0, -0.1))
-    snout_tip = T.pivot("SnoutTip", ember["head"], loc=(0.28, 0, -0.04))
+    mouth = T.pivot("MouthSpot", ember["head"], loc=(0.3, 0, -0.1))
+    snout_tip = T.pivot("SnoutTip", ember["head"], loc=(0.35, 0, -0.01))
     chest = T.pivot("ChestSpot", ember["body"], loc=(0.25, 0, 0.22))
     for f in frames:
         pose_ember(ember, f, (f - 1) / fps)

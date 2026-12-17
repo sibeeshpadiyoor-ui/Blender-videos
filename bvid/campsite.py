@@ -17,9 +17,9 @@ TENT = (-1.3, 1.6)
 PINE = (1.4, 2.0)
 LOG_R = 0.16
 
-ORANGE = (0.95, 0.5, 0.15)
-CREAM = (1.0, 0.88, 0.62)
-HORN = (0.98, 0.72, 0.3)
+ORANGE = (0.92, 0.36, 0.12)
+CREAM = (1.0, 0.85, 0.5)
+HORN = (1.0, 0.9, 0.66)
 BURNT = (0.08, 0.07, 0.07)
 
 
@@ -57,89 +57,143 @@ def glow_mat(name):
     return mat
 
 
+def _bone(name, a, b, r0, r1, mat, parent, outline=0.008):
+    """A tapered limb from point a to point b (in the parent's space)."""
+    from mathutils import Vector
+    d = Vector(b) - Vector(a)
+    return T.limb(name, r0, r1, d.length, mat, parent, loc=tuple(a), axis="Z",
+                  rot=tuple(d.to_track_quat("Z", "Y").to_euler()), outline=outline)
+
+
+def _wing(name, w, bone_m, web_m):
+    """A bat wing in the pivot's XZ plane: an arm bone up to the elbow, three
+    finger bones fanning back, and a scalloped membrane between them."""
+    from mathutils import Vector
+    S = Vector((0, 0, 0))
+    E = Vector((-0.04, 0, 0.17))
+    tips = [Vector(p) for p in ((0.05, 0, 0.36), (-0.13, 0, 0.36),
+                                (-0.28, 0, 0.22), (-0.29, 0, 0.05))]
+    base = Vector((-0.16, 0, -0.02))
+    _bone(name + "WingArm", S, E, 0.022, 0.018, bone_m, w)
+    for k, p in enumerate(tips[:3]):
+        _bone(name + "Finger", E, p, 0.014, 0.006, bone_m, w, outline=0.006)
+    pts = tips + [base]
+    verts = [tuple(E)]
+    for k, p in enumerate(pts):
+        verts.append(tuple(p))
+        if k + 1 < len(pts):
+            mid = (p + pts[k + 1]) / 2
+            verts.append(tuple(mid.lerp(E, 0.28)))        # scallop dip
+    verts.append(tuple(S))
+    faces = [(0, k, k + 1) for k in range(1, len(verts) - 1)]
+    web = T.mesh_object(name + "Web", verts, faces, web_m, smooth=False)
+    web.parent = w
+    return web
+
+
 def dragon(name="Ember"):
     scale = T.toon(name + "Scales", ORANGE)
     belly_m = T.toon(name + "Belly", CREAM)
+    plate_m = T.toon(name + "Plate", (0.95, 0.7, 0.34))
     horn = T.toon(name + "Horn", HORN)
-    wing_m = T.toon(name + "Wing", (1.0, 0.66, 0.3))
+    wing_m = T.toon(name + "Wing", (1.0, 0.62, 0.3))
+    wing_m.use_backface_culling = False
+    ridge = T.toon(name + "Ridge", (0.75, 0.2, 0.08))
     blush = T.toon(name + "Blush", (1.0, 0.42, 0.32))
-    dark = T.toon(name + "Nostril", (0.35, 0.1, 0.05))
+    dark = T.toon(name + "Nostril", (0.3, 0.06, 0.03))
     mouth_m = T.toon(name + "MouthIn", (0.45, 0.08, 0.08))
     tooth = T.toon(name + "Tooth", (1.0, 0.98, 0.92))
 
     root = T.pivot(name)
     body = T.pivot(name + "Body", root)
-    T.ellipsoid(name + "Torso", (0.2, 0.19, 0.23), scale, body, loc=(0, 0, 0.21))
+    T.ellipsoid(name + "Torso", (0.19, 0.18, 0.23), scale, body, loc=(0, 0, 0.21))
     belly = T.pivot(name + "BellyPivot", body, loc=(0.08, 0, 0.19))
-    T.ellipsoid(name + "BellyPatch", (0.13, 0.15, 0.17), belly_m, belly,
+    T.ellipsoid(name + "BellyPatch", (0.12, 0.14, 0.17), belly_m, belly,
                 outline=False)
-    glow = T.ellipsoid(name + "Glow", (0.145, 0.165, 0.185), glow_mat(name + "GlowM"),
-                       belly, loc=(0.005, 0, 0), outline=False)
+    for k in range(5):     # segmented belly plates
+        z = -0.13 + 0.065 * k
+        w = 0.13 * math.sqrt(max(1 - (z / 0.19) ** 2, 0.2))
+        T.ellipsoid(name + "BellyPlate", (0.012, w, 0.022), plate_m, belly,
+                    loc=(0.114 * math.sqrt(max(1 - (z / 0.18) ** 2, 0.1)), 0, z),
+                    outline=False)
+    glow = T.ellipsoid(name + "Glow", (0.15, 0.16, 0.185), glow_mat(name + "GlowM"),
+                       belly, loc=(0.01, 0, 0), outline=False)
 
-    # legs: stubby thighs, feet dangling over the front of the log
+    # legs: stubby thighs, clawed feet dangling over the front of the log
     feet = []
     for side, s in (("L", -1), ("R", 1)):
         T.ellipsoid(name + "Thigh", (0.11, 0.075, 0.07), scale, body,
                     loc=(0.1, 0.1 * s, 0.05))
         f = T.pivot(name + "Foot" + side, body, loc=(0.2, 0.11 * s, -0.04))
-        T.ellipsoid(name + "Foot", (0.07, 0.055, 0.05), scale, f)
+        T.ellipsoid(name + "Foot", (0.075, 0.055, 0.045), scale, f)
         for k in (-1, 0, 1):
-            T.ellipsoid(name + "Toe", (0.015, 0.014, 0.014), tooth, f,
-                        loc=(0.065, 0.025 * k, -0.01), outline=False)
+            T.limb(name + "Toe", 0.012, 0.003, 0.035, tooth, f, axis="X",
+                   loc=(0.06, 0.025 * k, -0.01), rot=(0, 0.4, 0), outline=False)
         feet.append(f)
 
-    head = T.pivot(name + "Head", body, loc=(0.06, 0, 0.5))
-    T.ellipsoid(name + "Skull", (0.17, 0.165, 0.15), scale, head)
-    snout = T.ellipsoid(name + "Snout", (0.12, 0.115, 0.08), scale, head,
-                        loc=(0.14, 0, -0.045))
-    nostrils = [T.ellipsoid(name + "Nostril" + side, (0.012, 0.016, 0.01), dark,
-                            head, loc=(0.255, 0.04 * s, -0.025), outline=False)
-                for side, s in (("L", -1), ("R", 1))]
-    T.ellipsoid(name + "Mouth", (0.07, 0.085, 0.03), mouth_m, head,
-                loc=(0.17, 0, -0.1), outline=False)
+    # neck and head: a long snout with raised nostrils
+    T.ellipsoid(name + "Neck", (0.1, 0.11, 0.11), scale, body, loc=(0.07, 0, 0.42))
+    head = T.pivot(name + "Head", body, loc=(0.08, 0, 0.52))
+    T.ellipsoid(name + "Skull", (0.155, 0.15, 0.14), scale, head)
+    snout = T.ellipsoid(name + "Snout", (0.16, 0.1, 0.075), scale, head,
+                        loc=(0.17, 0, -0.045), rot=(0, 0.08, 0))
+    nostrils = []
+    for side, s in (("L", -1), ("R", 1)):
+        T.ellipsoid(name + "NoseBump", (0.03, 0.025, 0.022), scale, head,
+                    loc=(0.3, 0.035 * s, 0.0))
+        nostrils.append(T.ellipsoid(name + "Nostril" + side, (0.008, 0.012, 0.009),
+                                    dark, head, loc=(0.328, 0.035 * s, 0.002),
+                                    outline=False))
+    T.ellipsoid(name + "Mouth", (0.12, 0.075, 0.022), mouth_m, head,
+                loc=(0.2, 0, -0.1), outline=False)
     for s in (-1, 1):
-        T.ellipsoid(name + "Fang", (0.01, 0.01, 0.016), tooth, head,
-                    loc=(0.22, 0.045 * s, -0.098), outline=False)
+        T.limb(name + "Fang", 0.009, 0.002, 0.025, tooth, head, axis="-Z",
+               loc=(0.29, 0.04 * s, -0.09), outline=False)
     jaw = T.pivot(name + "Jaw", head, loc=(0.02, 0, -0.08))
-    T.ellipsoid(name + "Chin", (0.11, 0.085, 0.032), belly_m, jaw,
-                loc=(0.13, 0, -0.025))
+    T.ellipsoid(name + "Chin", (0.15, 0.075, 0.028), belly_m, jaw,
+                loc=(0.15, 0, -0.022))
     cheeks = []
     for side, s in (("L", -1), ("R", 1)):
-        c = T.pivot(name + "Cheek" + side, head, loc=(0.1, 0.12 * s, -0.06))
-        T.ellipsoid(name + "CheekBall", (0.06, 0.05, 0.05), scale, c)
-        T.ellipsoid(name + "Blush", (0.03, 0.012, 0.02), blush, c,
-                    loc=(0.025, 0.04 * s, 0.01), outline=False)
+        c = T.pivot(name + "Cheek" + side, head, loc=(0.1, 0.11 * s, -0.06))
+        T.ellipsoid(name + "CheekBall", (0.055, 0.045, 0.045), scale, c)
+        T.ellipsoid(name + "Blush", (0.028, 0.012, 0.018), blush, c,
+                    loc=(0.022, 0.036 * s, 0.01), outline=False)
         cheeks.append(c)
-    eyes = [T.eye(name + "Eye" + side, head, (0.1, 0.08 * s, 0.05), 0.058,
-                  toward=(1, 0.42 * s, 0.08), pupil=0.6)
+    eyes = [T.eye(name + "Eye" + side, head, (0.08, 0.085 * s, 0.05), 0.056,
+                  toward=(1, 0.45 * s, 0.08), pupil=0.62)
             for side, s in (("L", -1), ("R", 1))]
     brows = []
     for side, s in (("L", -1), ("R", 1)):
         b = T.pivot(name + "Brow" + side, head, loc=(0.11, 0.075 * s, 0.1))
-        T.ellipsoid(name + "BrowRidge", (0.02, 0.045, 0.014),
-                    T.toon(name + "BrowM", (0.8, 0.36, 0.1)), b, outline=False)
+        T.ellipsoid(name + "BrowRidge", (0.035, 0.05, 0.018), ridge, b, outline=0.006)
         brows.append(b)
     horns = []
     for s in (-1, 1):
-        h = T.limb(name + "Horn", 0.032, 0.01, 0.11, horn, head, axis="Z",
-                   loc=(-0.03, 0.085 * s, 0.11), rot=(0.35 * s, -0.45, 0))
+        h = T.pivot(name + "Horn", head, loc=(-0.04, 0.075 * s, 0.1))
+        _bone(name + "HornBase", (0, 0, 0), (-0.07, 0.02 * s, 0.09), 0.034, 0.022, horn, h)
+        _bone(name + "HornTip", (-0.07, 0.02 * s, 0.09), (-0.17, 0.03 * s, 0.12),
+              0.022, 0.004, horn, h)
         horns.append(h)
-    # a little row of back spikes
-    for k in range(3):
-        T.limb(name + "Spike", 0.025, 0.006, 0.06, horn, body, axis="Z",
-               loc=(-0.17 + 0.03 * k, 0, 0.36 - 0.12 * k),
-               rot=(0, -1.0 - 0.2 * k, 0), outline=0.008)
+        # ear frills behind the eyes
+        for k in range(2):
+            T.ellipsoid(name + "Frill", (0.06, 0.008, 0.03), wing_m, head,
+                        loc=(-0.08 - 0.03 * k, 0.13 * s, 0.0 - 0.045 * k),
+                        rot=(0.3 * s, 0.4 + 0.2 * k, -0.5 * s), outline=0.005)
+
+    # a ridge of spikes from the head down the back
+    for k, (x, z, a) in enumerate(((-0.13, 0.62, -0.5), (-0.1, 0.48, -0.9),
+                                   (-0.17, 0.37, -1.2), (-0.19, 0.25, -1.45),
+                                   (-0.18, 0.13, -1.75))):
+        _bone(name + "Spike", (x, 0, z),
+              (x - 0.075 * math.sin(-a), 0, z + 0.075 * math.cos(a)),
+              0.03, 0.004, ridge, body, outline=0.006)
 
     wings = []
     for side, s in (("L", -1), ("R", 1)):
         w = T.pivot(name + "Wing" + side, body, loc=(-0.12, 0.12 * s, 0.36),
                     rot=(0.5 * s, 0, 0))
-        for k, (x, z, r) in enumerate(((-0.05, 0.1, 0.1), (-0.12, 0.04, 0.08),
-                                       (-0.15, -0.03, 0.06))):
-            T.ellipsoid(name + "WingWeb", (r, 0.01, r * 0.85), wing_m, w,
-                        loc=(x, 0, z), rot=(0, 0.3 * k, 0), outline=0.008)
-        T.ellipsoid(name + "WingArm", (0.02, 0.02, 0.1), scale, w,
-                    loc=(-0.02, 0, 0.1), rot=(0, -0.6, 0), outline=0.008)
+        w.scale = (1.55, 1.55, 1.55)
+        _wing(name + "Wing" + side, w, scale, wing_m)
         wings.append(w)
 
     arms = []
@@ -150,24 +204,35 @@ def dragon(name="Ember"):
         T.limb(name + "Arm", 0.04, 0.032, 0.13, scale, a)
         T.ellipsoid(name + "Paw", (0.038, 0.035, 0.035), scale, a,
                     loc=(0, 0, -0.15))
+        for k in (-1, 1):
+            T.limb(name + "Claw", 0.008, 0.002, 0.025, tooth, a, axis="-Z",
+                   loc=(0.02, 0.018 * k, -0.17), outline=False)
         if s == 1:
             hand_R = T.pivot(name + "HandR", a, loc=(0.0, 0, -0.16))
         arms.append(a)
 
-    # tail: a chain of segments curling round the log towards the camera
+    # tail: a long chain curling round the log towards the camera, spiked,
+    # ending in a big arrowhead
     tail = []
     parent, loc = body, (-0.16, -0.05, 0.06)
-    radii = (0.07, 0.058, 0.046, 0.034, 0.024)
+    radii = (0.075, 0.062, 0.05, 0.039, 0.029, 0.02)
     for k, r in enumerate(radii):
         seg = T.pivot(name + f"Tail{k}", parent, loc=loc,
-                      rot=(0, 0, (math.pi + 0.6) if k == 0 else 0.45))
+                      rot=(0, 0, (math.pi + 0.6) if k == 0 else 0.38))
         T.limb(name + "TailSeg", r, radii[k + 1] if k + 1 < len(radii) else r * 0.7,
-               0.12, scale, seg, axis="X")
+               0.13, scale, seg, axis="X")
+        _bone(name + "TailSpike", (0.05, 0, r * 0.8), (0.03, 0, r * 0.8 + 0.06 - 0.006 * k),
+              0.02, 0.003, ridge, seg, outline=0.005)
         tail.append(seg)
-        parent, loc = seg, (0.11, 0, 0)
-    T.ellipsoid(name + "Spade", (0.05, 0.045, 0.012), horn, parent,
-                loc=(0.15, 0, 0), rot=(math.pi / 2, 0, 0))
-    tail_tip = T.pivot(name + "TailTip", parent, loc=(0.18, 0, 0.0))
+        parent, loc = seg, (0.12, 0, 0)
+    tip_verts = [(0.12, 0, 0), (0.25, 0, 0), (0.12, 0.085, 0), (0.12, -0.085, 0),
+                 (0.16, 0, 0.012), (0.16, 0, -0.012)]
+    spade = T.mesh_object(name + "Spade", tip_verts,
+                          [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4),
+                           (0, 5, 2), (2, 5, 1), (1, 5, 3), (3, 5, 0)], ridge,
+                          smooth=False)
+    spade.parent = parent
+    tail_tip = T.pivot(name + "TailTip", parent, loc=(0.2, 0, 0.0))
     return dict(root=root, body=body, belly=belly, glow=glow, head=head,
                 snout=snout, jaw=jaw, cheeks=cheeks, nostrils=nostrils,
                 eyes=eyes, brows=brows, horns=horns, wings=wings, arms=arms,
