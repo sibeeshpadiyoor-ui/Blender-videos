@@ -115,12 +115,12 @@ def head_rot(t):
         - 0.18 * during(t, T_FWOOSH - 0.1, T_FLASH + 0.3, 0.2) \
         + 0.08 * during(t, T_CLEAR, T_GRIN, 0.3) \
         - 0.75 * during(t, T_BITE - 0.6, T_NOTICE - 0.25, 0.35) \
-        + 0.35 * during(t, T_NOTICE + 0.05, T_DEADPAN - 0.1, 0.3)
+        + 0.45 * during(t, T_NOTICE + 0.05, T_DEADPAN - 0.1, 0.3)
     yaw = idle - 0.85 * during(t, 11.0, 12.7, 0.3) \
         + 0.12 * during(t, T_CLEAR, T_GRIN, 0.3) \
         - 0.6 * during(t, T_GRIN + 0.2, T_PULL - 0.1, 0.3) \
-        - 1.2 * during(t, T_NOTICE + 0.05, T_DEADPAN - 0.1, 0.3) \
-        - 0.75 * during(t, T_DEADPAN, 37.0, 0.3)
+        - 1.25 * during(t, T_NOTICE + 0.05, T_DEADPAN - 0.1, 0.3) \
+        - 0.5 * during(t, T_DEADPAN, 37.0, 0.3)
     roll = 0.25 * during(t, 11.1, 12.7, 0.3) \
         + 0.02 * math.sin(TAU * 17 * t) * seq(t, [(20.5, 0), (24.1, 1), (24.2, 0)])
     return roll, pitch, yaw
@@ -153,7 +153,9 @@ def eye_scale(t):
 
 
 def pose_ember(e, f, t):
-    key_obj(e["root"], f, loc=(C.SEAT[0], C.SEAT[1], C.LOG_TOP), rot=(0, 0, 0))
+    turn = -0.7 * during(t, T_NOTICE + 0.05, T_DEADPAN - 0.1, 0.35) \
+        - 0.3 * during(t, T_DEADPAN - 0.1, 37.0, 0.35)
+    key_obj(e["root"], f, loc=(C.SEAT[0], C.SEAT[1], C.LOG_TOP), rot=(0, 0, turn))
     hic = bump(t, T_HIC - 0.05, 0.07, 0.18)
     tremble = 0.006 * math.sin(TAU * 19 * t) * seq(t, [(20.5, 0), (24.1, 1), (24.2, 0)])
     bounce = 0.015 * abs(math.sin(TAU * 2.2 * t)) * during(t, T_GRIN + 0.1, T_PULL, 0.3)
@@ -377,7 +379,7 @@ def _blob(name, r, mat):
 
 def spark(scene, fps, R):
     hot = _mat("Spark", lambda: T.flat("Spark", (1.0, 0.8, 0.25), 8.0))
-    o = _blob("Spark", 0.02, hot)
+    o = _blob("Spark", 0.03, hot)
     f0, f_land, f1 = F(T_SPARK, fps), F(T_SPARK + 0.55, fps), F(T_FIZZLE + 0.15, fps)
     key_obj(o, f0 - 1, scale=(0, 0, 0))
     for f in range(f0, f1 + 1):
@@ -411,13 +413,13 @@ def puff(scene, fps, p0, t0, dur, size, drift, mat):
 
 
 def fireball(scene, fps, R, rng):
-    cols = [("FireCore", (1.0, 0.95, 0.6), 7.0), ("FireMid", (1.0, 0.62, 0.15), 5.0),
-            ("FireOut", (0.95, 0.3, 0.08), 3.5)]
+    cols = [("FireCore", (1.0, 0.72, 0.22), 2.2), ("FireMid", (1.0, 0.42, 0.06), 2.0),
+            ("FireOut", (0.85, 0.16, 0.03), 1.7)]
     mats = [_mat(n, lambda n=n, c=c, s=s: T.flat(n, c, s)) for n, c, s in cols]
     mouth = R["mouth"][F(T_FWOOSH, fps)]
     t_end = T_FLASH + 0.45
     for i in range(34):
-        layer = 0 if i < 8 else (1 if i < 20 else 2)
+        layer = 0 if i < 6 else (1 if i < 18 else 2)
         o = _blob("Fire", 1.0, mats[layer])
         ti = T_FWOOSH + 0.012 * i
         yaw, pit = rng.uniform(-0.35, 0.35), rng.uniform(-0.25, 0.3)
@@ -506,6 +508,7 @@ def birds_flee(scene, fps, rng):
                V((C.PINE[0] + 0.36, C.PINE[1] - 0.3, 1.42)),
                V((C.PINE[0] - 0.18, C.PINE[1] - 0.22, 1.82))]
     for k, (b, p) in enumerate(zip(C.birds(3), perches)):
+        b.scale = (1.8, 1.8, 1.8)
         wings = [c for c in b.children if "Wing" in c.name]
         go = T_BIRDS + 0.18 * k
         away = V((rng.uniform(0.8, 1.6) * (1 if k != 1 else -0.6), 2.5, 1.8))
@@ -572,36 +575,42 @@ def shoot(scene, fps, cam, R):
         return lambda t: (tuple(V(a0).lerp(V(a1), sm((t - ts) / (te - ts)))),
                           tuple(V(b0).lerp(V(b1), sm((t - ts) / (te - ts)))))
 
+    two = ((0.33, -1.65, 0.82), (0.33, 0.0, 0.7))
+    gold = R["marsh"][F(T_CLEAR + 0.5, fps)]
+    wide = ((0.85, -3.0, 1.2), (0.24, 0.74, 0.6))
     shots = [
-        # establishing: Ember, his stick and the cold pit at dusk
-        (0.0, push((1.55, -2.6, 1.05), (1.4, -2.3, 1.0), (0.3, 0.45, 0.55), (0.3, 0.35, 0.58), 0, 3)),
-        # close two-shot: his snout and the marshmallow
-        (3.0, lambda t: ((0.55, -1.35, 0.82), (0.47, 0.0, 0.7))),
+        # establishing: Ember, his stick, the cold pit, the tent and the pine
+        (0.0, push((0.95, -3.3, 1.25), (0.8, -2.85, 1.15), wide[1], (0.24, 0.6, 0.6), 0, 3), 24),
+        # two-shot: his face and the marshmallow
+        (3.0, lambda t: two, 30),
         # a little wider for the sigh
-        (15.5, lambda t: ((0.75, -1.75, 0.85), (0.35, 0.0, 0.62))),
+        (15.5, lambda t: ((0.5, -1.9, 0.85), (0.3, 0.0, 0.62)), 30),
         # wind-up: slow push in
-        (18.0, push((0.9, -1.9, 0.82), (0.55, -1.15, 0.76), (0.15, 0.0, 0.64), (0.15, 0.0, 0.7), 18.0, 21.3)),
+        (18.0, push((0.7, -1.95, 0.82), (0.45, -1.2, 0.76), (0.15, 0.0, 0.64), (0.15, 0.0, 0.7), 18.0, 21.3), 30),
         # cutaway: birds flee the pine
-        (21.3, lambda t: ((0.75, -0.35, 0.75), (1.35, 1.95, 1.35))),
-        (22.25, push((0.55, -1.15, 0.76), (0.42, -0.85, 0.74), (0.15, 0.0, 0.7), (0.15, 0.0, 0.72), 22.25, 24.15)),
+        (21.3, lambda t: ((1.05, 0.45, 1.15), (1.3, 1.85, 1.4)), 30),
+        (22.25, push((0.45, -1.2, 0.76), (0.38, -0.88, 0.74), (0.15, 0.0, 0.7), (0.15, 0.0, 0.72), 22.25, 24.15), 30),
         # FWOOSH, straight down the barrel
-        (T_FWOOSH - 0.04, lambda t: ((2.25, -0.85, 0.88), (0.5, 0.0, 0.7))),
+        (T_FWOOSH - 0.04, lambda t: ((2.25, -0.85, 0.88), (0.5, 0.0, 0.7)), 30),
         # close: the golden marshmallow
-        (T_CLEAR - 0.3, lambda t: ((0.98, -0.48, 0.72), (0.72, 0.03, 0.66))),
+        (T_CLEAR - 0.3, lambda t: (tuple(gold + V((0.24, -0.42, 0.06))), tuple(gold)), 32),
         # two-shot: stunned... grin
-        (28.4, lambda t: ((0.85, -1.15, 0.82), (0.42, 0.0, 0.7))),
+        (28.4, lambda t: ((0.33, -1.5, 0.85), (0.3, 0.0, 0.72)), 30),
         # pull back: the burnt campsite
-        (T_PULL, push((0.85, -1.15, 0.82), (1.3, -3.25, 1.45), (0.42, 0.0, 0.7), (0.0, 0.75, 0.55),
-                      T_PULL, T_PULL + 1.2)),
+        (T_PULL, push((0.33, -1.5, 0.85), wide[0], (0.3, 0.0, 0.72), wide[1], T_PULL, T_PULL + 1.2), 26),
         # medium: he notices his tail; the last puff
-        (T_NOTICE - 0.15, lambda t: ((0.45, -1.6, 0.85), (-0.05, -0.2, 0.55))),
+        (T_NOTICE - 0.15, lambda t: ((0.2, -1.65, 0.85), (-0.05, -0.2, 0.55)), 30),
     ]
     cam.rotation_mode = "XYZ"
     events = [(T_FWOOSH, 0.06), (T_FLASH, 0.02)]
     for f in range(1, scene.frame_end + 1):
         t = (f - 1) / fps
-        fn = [s for s in shots if s[0] <= t + 1e-6][-1][1]
+        _, fn, lens = [s for s in shots if s[0] <= t + 1e-6][-1]
         loc, aim_ = fn(t)
+        if scene.render.resolution_x > scene.render.resolution_y:
+            lens *= W.LANDSCAPE_ZOOM
+        cam.data.lens = lens
+        cam.data.keyframe_insert("lens", frame=f)
         dx, dz = W.shake(t, events)
         rumble = 0.012 * seq(t, [(19.0, 0), (24.1, 1), (24.2, 0)])
         dx += rumble * math.sin(53 * t) * math.sin(7 * t)
