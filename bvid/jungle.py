@@ -218,8 +218,8 @@ def parrot(name="Pip"):
                 loc=(0, 0, 0.09), rot=(0, 0.15, 0))
     feathers.append(T.ellipsoid(name + "Coat", (0.075, 0.07, 0.1), green, body,
                                 loc=(0, 0, 0.09), rot=(0, 0.15, 0)))
-    T.ellipsoid(name + "Chest", (0.03, 0.05, 0.07), yellow, body,
-                loc=(0.05, 0, 0.08), outline=False)
+    feathers.append(T.ellipsoid(name + "Chest", (0.03, 0.05, 0.07), yellow, body,
+                                loc=(0.05, 0, 0.08), outline=False))
     # little feather cards over the coat: these are what blow off
     for k in range(14):
         ring, j = divmod(k, 7)
