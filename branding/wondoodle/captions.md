@@ -222,6 +222,36 @@ Copy the block for each platform. On YouTube Shorts, the title is what shows on 
 
 ---
 
+## Episode 6: Tiny Roar
+
+### YouTube Shorts
+**Title:**
+> He tried SO hard to roar… then THIS happened 🐯😂 #shorts
+
+**Description:**
+> Stripe the tiger cub just wants one big scary ROAR. Out comes… "mew". 🐯
+> Balloon chest, river gargle, echo log… nothing works. Until the hiccups. 😳
+>
+> 🎬 Wondoodle: Tiny Roar
+> Subscribe to Wondoodle for more funny 3D animated shorts!
+>
+> #shorts #animation #3danimation #funny #cartoon #tiger #cute #wondoodle
+
+**Pinned comment:**
+> Poor Pip 🦜😂 Who laughed harder, you or the parrot? 👇
+
+### Instagram Reels / Facebook
+> When you finally find your voice… at the worst possible moment 🐯💥
+> A tiny tiger cub, one cheeky parrot, and the hiccup that changed everything. 😂
+>
+> 🎬 Wondoodle: "Tiny Roar"
+> Tag the friend with the tiniest sneeze 👇
+> Follow @wondoodle for more!
+>
+> #animation #3danimation #blender #funny #cartoon #reels #tiger #parrot #cute #wondoodle
+
+---
+
 ## Channel intro (3 s, Play Buddy)
 
 Post this first, as the channel's hello. It works as a YouTube Short, an Instagram Reel and the YouTube channel trailer.
