@@ -138,26 +138,36 @@ def poof():
     return band(noise(d), 600, 5000) * env(d, 0.002, 0.12) * 0.45
 
 
-def _ha(f0, dd, vowel="a", g=1.0):
-    """One parrot "ha": a breathy h, then a buzzy, nasal voiced vowel whose
-    pitch bends down, like a parrot imitating a human laugh."""
-    h = 0.035
+def _ha(f0, dd, vowel="a", g=1.0, onset="h", vib=0.0, bend=-0.22):
+    """One parrot laugh syllable.  onset "h" = breathy "ha", "n" = nasal,
+    sneering "nyah".  vib adds a wobbling, mocking vibrato."""
+    h = 0.03 if onset == "h" else 0.05
     d = h + dd
     t = tt(d)
-    fr = f0 * (1.08 - 0.22 * np.clip((t - h) / dd, 0, 1)) \
-        * (1 + 0.04 * _smooth_noise(d, 40))
+    u = np.clip((t - h) / dd, 0, 1)
+    fr = f0 * (1.06 + bend * u) * (1 + vib * np.sin(2 * np.pi * 7 * t)) \
+        * (1 + 0.03 * _smooth_noise(d, 40))
     ph = np.cumsum(fr) / SR
     frac = ph % 1.0
-    buzz = np.where(frac < 0.3, np.sin(np.pi * frac / 0.3) ** 2, 0.0)
+    buzz = np.where(frac < 0.25, np.sin(np.pi * frac / 0.25) ** 2, 0.0)
     buzz = np.diff(buzz, prepend=0.0) * 25 * (1 + 0.25 * _smooth_noise(d, 90))
-    voiced = np.clip((t - h) / 0.012, 0, 1) * np.clip((d - t) / 0.03, 0, 1)
-    breath = noise(d) * (np.clip(1 - t / (h + 0.01), 0, 1) * 1.2 + 0.18)
+    rel = np.clip((d - t) / 0.025, 0, 1)
+    if onset == "h":
+        voiced = np.clip((t - h) / 0.008, 0, 1) * rel
+        breath = noise(d) * (np.clip(1 - t / (h + 0.01), 0, 1) * 1.2 + 0.12)
+    else:
+        voiced = np.clip(t / 0.01, 0, 1) * rel
+        breath = noise(d) * 0.08
     src = buzz * voiced + breath
-    forms = {"a": ((1100, 180, 1.0), (1750, 200, 0.8), (3000, 300, 0.5)),
-             "e": ((700, 160, 0.8), (2300, 220, 0.9), (3200, 300, 0.5)),
-             "i": ((450, 150, 0.6), (2800, 250, 1.0), (3600, 300, 0.5))}[vowel]
-    out = sum(_resonate(src, np.full(len(t), fq), bw) * gg for fq, bw, gg in forms)
-    out = band(out, 350, 7000)
+    forms = {"a": ((900, 110, 1.0), (2000, 120, 1.0), (3000, 200, 0.6)),
+             "e": ((650, 110, 0.8), (2300, 130, 1.0), (3200, 220, 0.6)),
+             "i": ((400, 100, 0.6), (2800, 150, 1.0), (3700, 250, 0.6))}[vowel]
+    nas = np.clip(1 - (t - 0.0) / h, 0, 1) if onset == "n" else 0.0
+    out = 0
+    for fq, bw, gg in forms:
+        fq_t = fq * (1 - 0.6 * nas) if np.ndim(nas) else np.full(len(t), fq)
+        out = out + _resonate(src, fq_t, bw) * gg
+    out = band(out, 350, 7500)
     return out / (np.max(np.abs(out)) + 1e-9) * g
 
 
@@ -172,29 +182,34 @@ def snicker(n=3, f=1500):
     return out
 
 
-def cackle(d, f=1250, rate=6.5):
-    """Pip laughing: an uneven run of raspy "HA-ha-ha"s, rising into a
-    squawky wheeze and tumbling down, then a last breathy "heh"."""
-    out = np.zeros(int(SR * d) + SR // 2)
-    n = int(d * rate)
-    tpos = 0.0
-    for k in range(n):
-        u = k / max(n - 1, 1)
-        f0 = f * 0.42 * (1.15 - 0.3 * u + 0.12 * np.sin(np.pi * u * 1.5)) \
-            * rng.uniform(0.95, 1.06)
-        dd = rng.uniform(0.07, 0.1) + (0.06 if k == 0 else 0.0)
-        vw = "a" if k % 3 else ("e" if k else "a")
-        s = _ha(f0, dd, vw, (1.0 if k == 0 else rng.uniform(0.6, 0.85))
-                * (1 - 0.3 * u))
+def cackle(d, f=1250, rate=8.0):
+    """Pip laughing AT Stripe: a sharp "HA!", a fast sing-song run of
+    "ha-ha-ha" bouncing up and down, a long wobbling, sneering "NYAAAH-ha",
+    then a wheezy "hee-hee" as he runs out of breath."""
+    out = np.zeros(int(SR * d) + SR)
+    f0 = f * 0.6
+
+    def at(sig, tpos):
         i = int(SR * tpos)
-        out[i:i + len(s)] += s[:len(out) - i]
-        tpos += (1 / rate) * rng.uniform(0.8, 1.2)
-        if tpos > d - 0.1:
-            break
-    tail = _ha(f * 0.33, 0.12, "e", 0.35)
-    i = min(int(SR * (tpos + 0.05)), len(out) - len(tail))
-    out[i:i + len(tail)] += tail
-    return out * 0.5
+        n = min(len(sig), len(out) - i)
+        if n > 0:
+            out[i:i + n] += sig[:n]
+
+    at(_ha(f0 * 1.25, 0.12, "a", 1.0, bend=-0.3), 0.0)          # HA!
+    tpos = 0.2
+    run_end = max(0.5, d - 0.85)
+    k = 0
+    while tpos < run_end:
+        step = (1.12, 0.95, 1.05, 0.9)[k % 4] * (1 - 0.05 * k / 8)
+        at(_ha(f0 * step, 0.055, "a", rng.uniform(0.6, 0.8), bend=-0.12), tpos)
+        tpos += 1 / rate
+        k += 1
+    at(_ha(f0 * 1.15, 0.38, "a", 1.0, onset="n", vib=0.07, bend=-0.35), tpos + 0.02)
+    tpos += 0.47
+    for m in range(3):                                          # hee-hee wheeze
+        at(_ha(f0 * 1.35, 0.045, "i", 0.4 - 0.08 * m, bend=-0.05), tpos)
+        tpos += 0.1
+    return out * 0.6
 
 
 def river(d):
@@ -300,9 +315,9 @@ def main():
     put(B.wind(DUR), 0, 0.4)
 
     # --- music
-    jungle_music(0.0, A.T_SLUMP - 0.2, 104, MEL_A, BASS_A, 0.4)
-    jungle_music(A.T_SLUMP + 0.3, 25.8, 64, MEL_S, BASS_S, 0.38, drums=False)
-    jungle_music(A.T_PULL + 0.1, 35.4, 118, MEL_H, BASS_H, 0.36)
+    jungle_music(0.0, A.T_SLUMP - 0.2, 104, MEL_A, BASS_A, 0.24)
+    jungle_music(A.T_SLUMP + 0.3, 25.8, 64, MEL_S, BASS_S, 0.24, drums=False)
+    jungle_music(A.T_PULL + 0.1, 35.4, 118, MEL_H, BASS_H, 0.24)
     for k, n in enumerate((62, 66, 69, 74)):                       # button at the end
         put(marimba(note(n), 0.7), 35.3 + k * 0.06, 0.9, 0.1)
     put(bongo(False), 35.3 + 0.24, 0.9, -0.2)
@@ -324,7 +339,7 @@ def main():
     put(slide(250, 600, 1.4, 3) * 0.12, A.T_TRY2 + 0.2, 0.8, 0.0)   # inflating
     put(squeak(1900, 0.14), A.T_SQUEAK, 1.0, 0.0)
     put(raspberry(0.65), A.T_DEFLATE, 1.1, 0.0)
-    put(cackle(2.0), 9.85, 0.9, 0.5)
+    put(cackle(2.0), 9.85, 1.15, 0.5)
 
     # --- try 3: gargle... blub-mew
     put(slurp(0.5), A.T_DRINK[0] + 0.05, 0.9, 0.2)
@@ -334,14 +349,14 @@ def main():
     for k in range(6):
         put(blip(rng.uniform(400, 700), rng.uniform(900, 1400), 0.05, 0.3),
             A.T_BLUB + 0.05 + 0.08 * k, 0.6, 0.2)
-    put(cackle(2.3, rate=7.5), 14.4, 1.0, 0.5)
+    put(cackle(2.3, rate=8.5), 14.4, 1.25, 0.5)
     put(slide(1600, 900, 0.5, 2) * 0.3, 15.25, 0.7, 0.5)            # whoa (nearly falls)
 
     # --- try 4: into the log... mew... mew... mew
     put(mew(900, 0.3), A.T_SHOUT, 1.2, -0.1)
     for k, te in enumerate(A.T_ECHO):
         put(echo(mew(900 - 30 * k, 0.28)), te, 0.7 * 0.62 ** k, -0.6)
-    put(cackle(1.5), 19.25, 0.9, 0.5)
+    put(cackle(1.5), 19.25, 1.15, 0.5)
 
     # --- the slump, the hiccups
     put(sigh(1.3), A.T_SLUMP + 0.2, 1.2, 0.0)
