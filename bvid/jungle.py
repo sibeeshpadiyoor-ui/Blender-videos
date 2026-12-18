@@ -437,7 +437,7 @@ def jungle_set(scene, rng):
                            n_leaves=30, spread=0.85))
     # a couple of vines hanging from Pip's tree
     vine = T.toon("Vine", (0.25, 0.5, 0.2))
-    for dx, dy, l in ((-0.35, -0.2, 1.1), (0.3, -0.35, 0.8)):
+    for dx, dy, l in ((0.35, -0.3, 1.1), (-0.55, 0.25, 0.8)):
         T.limb("Vine", 0.012, 0.01, l, vine,
                loc=(PIP_TREE[0] + dx, PIP_TREE[1] + dy, 2.35), axis="-Z",
                outline=0.004)

@@ -109,7 +109,7 @@ def sitting(t):
 
 
 def clinging(t):
-    return sm((t - (T_LEAP[1] - 0.25)) / 0.3)
+    return sm((t - (T_LEAP[1] - 0.3)) / 0.4)
 
 
 def laugh(t):
@@ -172,7 +172,7 @@ def head_rot(t):
     yaw = idle - 0.6 * during(t, 5.2, 6.6, 0.3) \
         + 0.2 * math.sin(TAU * 3.5 * t) * during(t, 15.0, 15.6, 0.15) \
         - 1.0 * during(t, 15.8, 16.6, 0.3) \
-        - 1.2 * clinging(t) * (1 - 0.3 * during(t, T_LASTHIC - 0.2, T_LASTHIC + 0.9, 0.2))
+        - 1.5 * clinging(t) * (1 - 0.2 * during(t, T_LASTHIC - 0.2, T_LASTHIC + 0.9, 0.2))
     roll = 0.2 * during(t, 5.2, 6.6, 0.3) \
         + 0.05 * math.sin(40 * t) * during(t, *T_GARGLE, 0.1) \
         + 0.22 * during(t, T_ECHO[0] + 0.1, T_ECHO[1] - 0.05, 0.15) \
@@ -241,7 +241,7 @@ def pose_stripe(s, f, t):
                 rot=((0.5 * sad - det) * sg, 0, 0))
     d = ear_droop(t)
     for e, sg in zip(s["ears"], (-1, 1)):
-        key_obj(e, f, rot=((0.35 + 0.65 * d) * sg, -0.35 * max(d, 0.0), 0))
+        key_obj(e, f, rot=((0.35 - 1.3 * d) * sg, -0.35 * max(d, 0.0), 0))
 
     # front legs (arms): swing when walking, fists on the big breath, out
     # wide as a balloon, flung out on the roar, hugging the tree
@@ -251,10 +251,10 @@ def pose_stripe(s, f, t):
         fwd = -0.25 + swing - 0.7 * during(t, T_TRY1 + 0.2, T_MEW1 + 0.1, 0.3) \
             - 0.3 * during(t, 18.1, 18.6, 0.15) \
             + 0.2 * sitting(t) \
-            - 0.5 * during(t, T_ROAR - 0.1, T_LEAP[0], 0.15) \
+            + 0.35 * during(t, T_ROAR - 0.1, T_LEAP[0], 0.15) \
             - 2.0 * during(t, T_LEAP[0], 37, 0.3)
         out = 0.15 + 0.9 * during(t, T_TRY2 + 0.3, T_DEFLATE + 0.3, 0.3) \
-            + 0.6 * during(t, T_ROAR - 0.05, T_LEAP[0], 0.12) \
+            + 1.0 * during(t, T_ROAR - 0.1, T_LEAP[0], 0.15) \
             - 0.25 * clinging(t)
         key_obj(a, f, rot=(out * sg, fwd, 0))
     bl, br_ = s["legs"][2], s["legs"][3]
@@ -448,7 +448,7 @@ def shockwave(scene, fps, center):
     """Two rings racing out across the clearing, and a ring of dust."""
     for k, (z, dt, rmax) in enumerate(((0.45, 0.0, 6.0), (0.9, 0.1, 5.0))):
         o = _torus("Shockwave", 1.0, 0.03, white())
-        f0, f1 = F(T_ROAR + 0.05 + dt, fps), F(T_ROAR + 0.85 + dt, fps)
+        f0, f1 = F(T_ROAR + 0.3 + dt, fps), F(T_ROAR + 1.1 + dt, fps)
         key_obj(o, f0 - 1, scale=(0, 0, 0))
         for f in range(f0, f1 + 1):
             u = (f - f0) / max(f1 - f0, 1)
@@ -600,10 +600,12 @@ def shoot(scene, fps, cam):
         (T_TRY4, still((-0.25, -1.55, 0.6), (-0.9, 0.15, 0.38)), 28),
         (19.45, still(*pip_close), 36),
         (20.7, still((-0.32, -1.3, 0.5), (-0.42, 0.15, 0.42)), 32),
-        (T_ROAR - 0.15, still((0.45, -3.4, 1.35), (-0.35, 0.7, 1.0)), 22),
+        (T_ROAR + 0.3, still((0.45, -3.4, 1.35), (-0.35, 0.7, 1.0)), 22),
         (T_SILENCE - 0.1, still(*pip_close), 38),
         (T_PULL, push(pip_close[0], final[0], pip_close[1], final[1],
-                      T_PULL, T_PULL + 1.4), None),
+                      T_PULL, T_PULL + 1.2), None),
+        (T_LASTHIC - 0.3, push((-0.42, 0.92, 2.45), (-0.52, 0.97, 2.47), (-1.58, 1.4, 2.42),
+                               (-1.58, 1.4, 2.44), T_LASTHIC - 0.3, 36.0), 30),
     ]
     cam.rotation_mode = "XYZ"
     events = [(T_HIC1, 0.008), (T_HIC2, 0.012), (T_ROAR, 0.09), (T_ROAR + 0.3, 0.04)]
@@ -611,7 +613,7 @@ def shoot(scene, fps, cam):
         t = (f - 1) / fps
         t0, fn, lens = [s for s in shots if s[0] <= t + 1e-6][-1]
         if lens is None:
-            lens = 38 + (22 - 38) * sm((t - T_PULL) / 1.4)
+            lens = 38 + (22 - 38) * sm((t - T_PULL) / 1.2)
         loc, aim_ = fn(t)
         if scene.render.resolution_x > scene.render.resolution_y:
             lens *= W.LANDSCAPE_ZOOM
