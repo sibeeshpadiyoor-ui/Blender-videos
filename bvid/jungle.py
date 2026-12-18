@@ -68,10 +68,20 @@ def _stripe(name, parent, r, center, phi0, phi1, z, width, mat, n=14,
 
 # -------------------------------------------------------------------- tiger
 
+LEG_LEN = 0.28              # hip/shoulder pivot to the ground
+HIPS = (-0.14, 0.0, 0.30)   # body pivot: the hips
+SHOULDER_X = 0.32           # front legs, along the body from the hips
+
+
 def tiger(name="Stripe"):
-    fur = T.toon(name + "Fur", ORANGE)
+    """A tiger cub on four legs, in the Episode 1 animal style: simple
+    rounded shapes with the stripes painted into the fur."""
+    fur_x = T.toon(name + "FurX", ORANGE, stripes=(STRIPE, 4.2, "X", 0.2))
+    fur_z = T.toon(name + "FurZ", ORANGE, stripes=(STRIPE, 4.5, "Z", 0.16))
+    fur_h = T.toon(name + "FurHead", ORANGE, stripes=(STRIPE, 5.0, "Y", 0.14))
+    plain = T.toon(name + "Fur", ORANGE)
     cream = T.toon(name + "Cream", CREAM)
-    dark = _two_sided(T.toon(name + "Stripes", STRIPE, rough=1.0, sheen=0.1))
+    dark = T.toon(name + "Dark", STRIPE, rough=1.0, sheen=0.1)
     pink = T.toon(name + "Pink", PINK)
     mouth_m = T.toon(name + "MouthIn", (0.42, 0.08, 0.1))
     tongue = T.toon(name + "Tongue", (1.0, 0.45, 0.5))
@@ -79,119 +89,93 @@ def tiger(name="Stripe"):
     whisk = T.toon(name + "Whisker", (0.98, 0.96, 0.9))
 
     root = T.pivot(name)
-    body = T.pivot(name + "Body", root)
+    body = T.pivot(name + "Body", root, loc=HIPS)
+    chest = T.pivot(name + "Chest", body, loc=(0.15, 0, 0.03))
+    T.ellipsoid(name + "Torso", (0.25, 0.16, 0.155), fur_x, chest)
+    T.ellipsoid(name + "Belly", (0.2, 0.12, 0.085), cream, chest,
+                loc=(0.02, 0, -0.08), outline=False)
+    T.ellipsoid(name + "Bib", (0.09, 0.115, 0.12), cream, chest,
+                loc=(0.185, 0, -0.01), outline=False)
+    T.ellipsoid(name + "Rump", (0.13, 0.15, 0.14), fur_x, body,
+                loc=(0.0, 0, 0.02))
 
-    # hind legs and big round feet
     legs, paws = [], []
-    for side, s in (("BL", -1), ("BR", 1)):
-        lg = T.pivot(name + "Leg" + side, body, loc=(0.0, 0.09 * s, 0.15))
-        T.limb(name + "Thigh", 0.065, 0.05, 0.1, fur, lg)
-        p = T.ellipsoid(name + "Foot" + side, (0.075, 0.055, 0.035), cream, lg,
-                        loc=(0.035, 0.005 * s, -0.115))
+    for key, x, y in (("FL", SHOULDER_X, -0.085), ("FR", SHOULDER_X, 0.085),
+                      ("BL", 0.0, -0.09), ("BR", 0.0, 0.09)):
+        lg = T.pivot(name + "Leg" + key, body, loc=(x, y, -0.02))
+        T.limb(name + "LegFur" + key, 0.058, 0.05, LEG_LEN - 0.07, fur_z, lg)
+        p = T.ellipsoid(name + "Paw" + key, (0.062, 0.05, 0.034), plain, lg,
+                        loc=(0.02, 0, -LEG_LEN + 0.036))
         legs.append(lg)
         paws.append(p)
 
-    # chest: the whole torso, so it can puff up like a balloon
-    chest = T.pivot(name + "Chest", body, loc=(0.0, 0, 0.3))
-    torso_r = (0.165, 0.165, 0.2)
-    T.ellipsoid(name + "Torso", torso_r, fur, chest)
-    T.ellipsoid(name + "Belly", (0.1, 0.12, 0.15), cream, chest,
-                loc=(0.085, 0, -0.02), outline=False)
-    for k, (z, w) in enumerate(((0.1, 0.018), (0.02, 0.02), (-0.06, 0.018))):
-        for s in (-1, 1):
-            _stripe(name + "BodyStripe", chest, torso_r, (0, 0, 0),
-                    math.radians(90 * s + 15 * s), math.radians(180 * s - 10 * s),
-                    z, w, dark, tilt=0.05 * s)
-
-    # front legs as stubby arms
-    for side, s in (("FL", -1), ("FR", 1)):
-        a = T.pivot(name + "Arm" + side, body, loc=(0.05, 0.135 * s, 0.4),
-                    rot=(0.15 * s, -0.25, 0))
-        T.limb(name + "Arm", 0.045, 0.04, 0.15, fur, a)
-        p = T.ellipsoid(name + "Paw" + side, (0.045, 0.042, 0.04), cream, a,
-                        loc=(0.005, 0, -0.17))
-        _stripe(name + "ArmStripe", a, (0.046, 0.046, 0.1), (0, 0, -0.07),
-                math.radians(110 * s), math.radians(250 * s), 0.0, 0.01, dark)
-        legs.insert(0 if s < 0 else 1, a)
-        paws.append(p)
-
-    # head
-    head = T.pivot(name + "Head", body, loc=(0.03, 0, 0.55))
-    skull_r = (0.17, 0.19, 0.155)
-    T.ellipsoid(name + "Skull", skull_r, fur, head, loc=(0, 0, 0.03))
-    for s in (-1, 1):       # cheek fluff
-        T.ellipsoid(name + "Cheek", (0.07, 0.06, 0.055), cream, head,
-                    loc=(0.07, 0.14 * s, -0.04), outline=0.008)
-        _stripe(name + "CheekStripe", head, (0.17, 0.19, 0.155), (0, 0, 0.03),
-                math.radians(55 * s), math.radians(100 * s), -0.01, 0.012, dark)
-    for z, a in ((0.12, 0.28), (0.09, 0.42)):         # forehead marks
-        for s in (-1, 1):
-            _stripe(name + "HeadStripe", head, skull_r, (0, 0, 0.03),
-                    math.radians(a * 57.3 * s * 0.6), math.radians(a * 57.3 * s * 1.6),
-                    z, 0.012, dark)
-    _stripe(name + "HeadStripe", head, skull_r, (0, 0, 0.03),
-            math.radians(-12), math.radians(12), 0.14, 0.011, dark)
+    T.ellipsoid(name + "Neck", (0.1, 0.11, 0.12), fur_x, body,
+                loc=(0.36, 0, 0.12), rot=(0, -0.5, 0))
+    head = T.pivot(name + "Head", body, loc=(0.41, 0, 0.26))
+    T.ellipsoid(name + "Skull", (0.15, 0.165, 0.14), plain, head)
+    for k, (y, ln) in enumerate(((0.0, 0.06), (-0.035, 0.045), (0.035, 0.045))):
+        T.ellipsoid(name + "BrowStripe", (0.012, 0.009, ln), dark, head,
+                    loc=(0.1, y, 0.085 + 0.006 * (k == 0)),
+                    rot=(0, -0.75, 0), outline=False)
+    for s in (-1, 1):                         # cheek stripes
+        for k in (0, 1):
+            T.ellipsoid(name + "CheekStripe", (0.04, 0.01, 0.01), dark, head,
+                        loc=(0.0, 0.155 * s, -0.01 - 0.04 * k),
+                        rot=(0.25 * s, 0, 0.2 * s), outline=False)
+    muzzle = T.ellipsoid(name + "Muzzle", (0.08, 0.11, 0.065), cream, head,
+                         loc=(0.12, 0, -0.045))
+    nose = T.ellipsoid(name + "Nose", (0.028, 0.04, 0.022), pink, head,
+                       loc=(0.195, 0, -0.005), outline=0.006)
+    T.ellipsoid(name + "MouthIn", (0.055, 0.07, 0.035), mouth_m, head,
+                loc=(0.13, 0, -0.085), outline=False)
+    T.ellipsoid(name + "Tongue", (0.04, 0.045, 0.016), tongue, head,
+                loc=(0.14, 0, -0.108), outline=False)
     for s in (-1, 1):
-        _stripe(name + "BackHead", head, skull_r, (0, 0, 0.03),
-                math.radians(130 * s), math.radians(175 * s), 0.06, 0.016, dark)
-
-    muzzle = T.ellipsoid(name + "Muzzle", (0.085, 0.115, 0.06), cream, head,
-                         loc=(0.135, 0, -0.035))
-    nose = T.ellipsoid(name + "Nose", (0.03, 0.042, 0.024), pink, head,
-                       loc=(0.215, 0, 0.0), outline=0.006)
-    T.ellipsoid(name + "MouthIn", (0.06, 0.075, 0.04), mouth_m, head,
-                loc=(0.14, 0, -0.08), outline=False)
-    T.ellipsoid(name + "Tongue", (0.045, 0.05, 0.018), tongue, head,
-                loc=(0.15, 0, -0.105), outline=False)
-    for s in (-1, 1):
-        T.limb(name + "Fang", 0.008, 0.002, 0.022, tooth, head, axis="-Z",
-               loc=(0.2, 0.03 * s, -0.06), outline=False)
-    jaw = T.pivot(name + "Jaw", head, loc=(0.06, 0, -0.07))
-    T.ellipsoid(name + "Chin", (0.08, 0.08, 0.03), cream, jaw,
-                loc=(0.065, 0, -0.018))
-    whiskers = T.pivot(name + "Whiskers", head, loc=(0.18, 0, -0.03))
+        T.limb(name + "Fang", 0.007, 0.002, 0.02, tooth, head, axis="-Z",
+               loc=(0.18, 0.028 * s, -0.068), outline=False)
+    jaw = T.pivot(name + "Jaw", head, loc=(0.05, 0, -0.075))
+    T.ellipsoid(name + "Chin", (0.075, 0.075, 0.028), cream, jaw,
+                loc=(0.06, 0, -0.018))
+    whiskers = T.pivot(name + "Whiskers", head, loc=(0.16, 0, -0.035))
     for s in (-1, 1):
         for k in (-1, 0, 1):
-            T.limb(name + "Whisker", 0.0035, 0.0015, 0.13, whisk, whiskers,
-                   axis="X", loc=(0, 0.07 * s, 0.0),
+            T.limb(name + "Whisker", 0.0032, 0.0014, 0.12, whisk, whiskers,
+                   axis="X", loc=(0, 0.065 * s, 0.0),
                    rot=(0, 0.12 * k, (1.25 + 0.15 * k) * s), outline=False)
-
-    eyes = [T.eye(name + "Eye" + side, head, (0.11, 0.08 * s, 0.065), 0.066,
-                  toward=(1, 0.4 * s, 0.05), pupil=0.62)
+    eyes = [T.eye(name + "Eye" + side, head, (0.112, 0.088 * s, 0.04), 0.036,
+                  toward=(0.75, 0.6 * s, 0.05))
             for side, s in (("L", -1), ("R", 1))]
     brows = []
     for side, s in (("L", -1), ("R", 1)):
-        b = T.pivot(name + "Brow" + side, head, loc=(0.13, 0.085 * s, 0.145))
-        T.ellipsoid(name + "BrowMark", (0.02, 0.045, 0.012), dark, b,
+        b = T.pivot(name + "Brow" + side, head, loc=(0.115, 0.088 * s, 0.085))
+        T.ellipsoid(name + "BrowMark", (0.015, 0.035, 0.009), dark, b,
                     outline=False)
         brows.append(b)
     ears = []
     for side, s in (("L", -1), ("R", 1)):
-        e = T.pivot(name + "Ear" + side, head, loc=(-0.02, 0.12 * s, 0.14),
+        e = T.pivot(name + "Ear" + side, head, loc=(-0.03, 0.11 * s, 0.1),
                     rot=(0.35 * s, 0, 0))
-        T.ellipsoid(name + "Ear", (0.035, 0.065, 0.068), fur, e,
-                    loc=(0, 0, 0.05))
-        T.ellipsoid(name + "EarIn", (0.012, 0.04, 0.042), pink, e,
-                    loc=(0.025, 0, 0.045), outline=False)
-        T.ellipsoid(name + "EarTip", (0.036, 0.04, 0.02), dark, e,
-                    loc=(-0.002, 0, 0.1), outline=False)
+        T.ellipsoid(name + "Ear", (0.03, 0.055, 0.06), plain, e,
+                    loc=(0, 0, 0.045))
+        T.ellipsoid(name + "EarIn", (0.01, 0.033, 0.036), pink, e,
+                    loc=(0.022, 0, 0.04), outline=False)
+        T.ellipsoid(name + "EarBack", (0.012, 0.04, 0.035), dark, e,
+                    loc=(-0.022, 0, 0.05), outline=False)
         ears.append(e)
 
-    # tail: curls up behind him, dark rings, a black tip that can puff
+    # tail: a long ringed curve rising behind him, black tip
     tail = []
-    parent, loc = body, (-0.14, 0, 0.14)
-    radii = (0.042, 0.038, 0.034, 0.03, 0.027)
+    parent, loc = body, (-0.12, 0, 0.04)
+    radii = (0.034, 0.031, 0.028, 0.025, 0.023)
     for k, r in enumerate(radii):
         seg = T.pivot(name + f"Tail{k}", parent, loc=loc,
-                      rot=(0, 0, math.pi) if k == 0 else (0, -0.38, 0))
+                      rot=(0, -0.45, math.pi) if k == 0 else (0, -0.3, 0))
         T.limb(name + "TailSeg", r, radii[k + 1] if k + 1 < len(radii) else r,
-               0.1, fur, seg, axis="X", outline=0.006)
-        T.ellipsoid(name + "TailRing", (0.014, r * 1.08, r * 1.08), dark, seg,
-                    loc=(0.06, 0, 0), outline=False)
+               0.1, fur_x, seg, axis="X", outline=0.006)
         tail.append(seg)
         parent, loc = seg, (0.1, 0, 0)
-    tail_fluff = T.pivot(name + "TailFluff", parent, loc=(0.11, 0, 0))
-    T.ellipsoid(name + "TailTip", (0.05, 0.036, 0.036), dark, tail_fluff,
+    tail_fluff = T.pivot(name + "TailFluff", parent, loc=(0.1, 0, 0))
+    T.ellipsoid(name + "TailTip", (0.05, 0.03, 0.03), dark, tail_fluff,
                 outline=0.006)
     return dict(root=root, body=body, chest=chest, head=head, muzzle=muzzle,
                 jaw=jaw, ears=ears, eyes=eyes, brows=brows, nose=nose,

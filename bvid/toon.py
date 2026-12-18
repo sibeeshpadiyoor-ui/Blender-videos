@@ -52,11 +52,14 @@ def _outline_mat():
 
 
 def toon(name, color, shade=0.62, highlight=1.12, patches=None,
-         radial=None, rough=0.72, sheen=0.6, fuzz=0.12, wet=None):
+         radial=None, rough=0.72, sheen=0.6, fuzz=0.12, wet=None, stripes=None):
     """Two-tone cel material: lit colour, a cool shadow tone, a thin
     highlight band.
 
     patches = (patch_colour, scale) adds giraffe-style voronoi patches.
+    stripes = (stripe_colour, scale, axis, width) paints wavy tiger
+    stripes across the object's local `axis` ("X", "Y" or "Z"); width is
+    the stripe's share of each band (0..1).
     radial = [(distance, colour), ...] blends colours by distance from
     the object origin in the XY plane (the waterhole's mud ring).
     """
@@ -97,6 +100,23 @@ def toon(name, color, shade=0.62, highlight=1.12, patches=None,
         pe[1].position, pe[1].color = 0.07, (*pcol, 1)
         L(vor.outputs["Distance"], pr.inputs[0])
         base = pr.outputs[0]
+    if stripes:
+        scol, sscale, axis, width = stripes
+        wave = N("ShaderNodeTexWave")
+        wave.wave_type = "BANDS"
+        wave.bands_direction = axis
+        wave.inputs["Scale"].default_value = sscale
+        wave.inputs["Distortion"].default_value = 4.0
+        wave.inputs["Detail"].default_value = 1.5
+        wave.inputs["Detail Scale"].default_value = 1.5
+        L(tc.outputs["Object"], wave.inputs["Vector"])
+        sr = N("ShaderNodeValToRGB")
+        sr.color_ramp.interpolation = "CONSTANT"
+        se = sr.color_ramp.elements
+        se[0].position, se[0].color = 0.0, (*color, 1)
+        se[1].position, se[1].color = 1.0 - width, (*scol, 1)
+        L(wave.outputs["Fac"], sr.inputs[0])
+        base = sr.outputs[0]
     if radial:
         sep = N("ShaderNodeSeparateXYZ")
         L(tc.outputs["Object"], sep.inputs[0])

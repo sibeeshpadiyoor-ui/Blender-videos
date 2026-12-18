@@ -109,7 +109,7 @@ def sitting(t):
 
 
 def clinging(t):
-    return sm((t - (T_LEAP[1] - 0.3)) / 0.4)
+    return sm((t - (T_LEAP[1] - 0.4)) / 0.6)
 
 
 def laugh(t):
@@ -161,7 +161,7 @@ def head_rot(t):
         - 0.2 * seq(t, [(T_TRY1 + 0.2, 0), (T_MEW1 - 0.2, 1), (T_MEW1 - 0.05, 1), (T_MEW1 + 0.2, 0)]) \
         - 0.25 * seq(t, [(8.0, 0), (T_SQUEAK - 0.1, 1), (T_SQUEAK + 0.1, 1), (T_SQUEAK + 0.4, 0)]) \
         + 0.35 * during(t, 10.4, 11.6, 0.35) \
-        + 0.45 * during(t, *T_DRINK, 0.25) \
+        + 0.7 * during(t, *T_DRINK, 0.3) \
         - 0.5 * during(t, *T_GARGLE, 0.15) \
         - 0.15 * during(t, T_BLUB, T_BLUB + 0.3, 0.12) \
         + 0.15 * during(t, 18.1, 18.5, 0.15) \
@@ -172,22 +172,13 @@ def head_rot(t):
     yaw = idle - 0.6 * during(t, 5.2, 6.6, 0.3) \
         + 0.2 * math.sin(TAU * 3.5 * t) * during(t, 15.0, 15.6, 0.15) \
         - 1.0 * during(t, 15.8, 16.6, 0.3) \
-        - 1.5 * clinging(t) * (1 - 0.2 * during(t, T_LASTHIC - 0.2, T_LASTHIC + 0.9, 0.2))
+        + 0.0
     roll = 0.2 * during(t, 5.2, 6.6, 0.3) \
         + 0.05 * math.sin(40 * t) * during(t, *T_GARGLE, 0.1) \
         + 0.22 * during(t, T_ECHO[0] + 0.1, T_ECHO[1] - 0.05, 0.15) \
         - 0.22 * during(t, T_ECHO[1] + 0.1, T_ECHO[2] - 0.05, 0.15) \
         + 0.28 * during(t, T_ECHO[2] + 0.1, 20.8, 0.15)
     return roll, pitch, yaw
-
-
-def body_pitch(t):
-    return 0.7 * during(t, *T_DRINK, 0.3) \
-        + 0.3 * during(t, 18.1, 18.5, 0.15) \
-        + 0.2 * during(t, T_SLUMP + 0.3, 23.9, 0.4) \
-        + 0.1 * during(t, 25.7, T_ROAR - 0.1, 0.15) \
-        - 0.25 * during(t, T_ROAR - 0.05, T_ROAR + 0.5, 0.12) \
-        + 0.15 * clinging(t)
 
 
 def eye_scale(t):
@@ -211,71 +202,96 @@ def ear_droop(t):
         + 0.75 * during(t, T_ROAR + 0.25, 36.5, 0.25)
 
 
+def body_pitch(t):
+    """+ tips his nose down, - rears his chest up (about the hips)."""
+    return 0.12 * during(t, *T_DRINK, 0.3) \
+        + 0.06 * during(t, 18.1, 18.5, 0.15) \
+        - 0.15 * during(t, T_ROAR - 0.1, T_ROAR + 0.5, 0.15) \
+        - 0.35 * during(t, T_LEAP[0], T_LEAP[1] - 0.3, 0.2) \
+        - CLING_PITCH * clinging(t)
+
+
+def body_drop(t):
+    """How far the hips sink (crouch, flop) or rise (hiccup hops)."""
+    hop = 0.05 * bump(t, T_HIC1 - 0.02, 0.1, 0.22) + 0.07 * bump(t, T_HIC2 - 0.02, 0.1, 0.25) \
+        + 0.03 * bump(t, T_LASTHIC - 0.02, 0.1, 0.2)
+    return 0.08 * during(t, *T_DRINK, 0.3) + 0.03 * during(t, 18.1, 18.5, 0.15) \
+        + 0.17 * sitting(t) + 0.06 * bump(t, T_LEAP[0] - 0.25, 0.18, 0.12) - hop
+
+
+CLING_PITCH = 1.3
+
+
+def cling_head():
+    """Head rotation (in his tilted body's frame) that looks from the
+    treetop toward the final close-up camera."""
+    from mathutils import Euler
+    body_q = Euler((0, -CLING_PITCH, math.pi / 2), "XYZ").to_quaternion()
+    look = V((1.15, -0.5, -0.1)).to_track_quat("X", "Z")
+    return (body_q.inverted() @ look).to_euler("XYZ")
+
+
 def pose_stripe(s, f, t):
     key_obj(s["root"], f, loc=tuple(stripe_pos(t)), rot=(0, 0, stripe_yaw(t)))
     w = walking(t)
     ph = TAU * 2.4 * t
-    hop = 0.05 * bump(t, T_HIC1 - 0.02, 0.1, 0.22) + 0.07 * bump(t, T_HIC2 - 0.02, 0.1, 0.25) \
-        + 0.03 * bump(t, T_LASTHIC - 0.02, 0.1, 0.2)
-    crouch = -0.05 * bump(t, T_LEAP[0] - 0.2, 0.15, 0.1)
-    z = 0.025 * abs(math.sin(ph)) * w + hop - 0.08 * sitting(t) + crouch
+    p, dz = body_pitch(t), body_drop(t)
     shake = 0.025 * math.sin(30 * t) * during(t, T_DEFLATE, T_DEFLATE + 0.6, 0.1) \
         + 0.02 * math.sin(TAU * 9 * t) * clinging(t)
-    key_obj(s["body"], f, loc=(-0.06 * clinging(t), 0, z),
-            rot=(shake, body_pitch(t), 0.05 * math.sin(ph) * w))
+    bob = 0.015 * abs(math.sin(ph)) * w
+    key_obj(s["body"], f, loc=(J.HIPS[0], 0, J.HIPS[2] - dz + bob),
+            rot=(shake, p, 0.04 * math.sin(ph) * w))
     c = chest_scale(t)
     key_obj(s["chest"], f, scale=(c, 1 + 0.8 * (c - 1), 1 + 0.6 * (c - 1)))
 
     roll, pitch, yaw = head_rot(t)
-    key_obj(s["head"], f, rot=(roll, pitch, yaw))
+    cl = clinging(t)
+    ch = CLING_HEAD
+    key_obj(s["head"], f, rot=(roll * (1 - cl) + ch.x * cl, pitch * (1 - cl) + ch.y * cl,
+                               yaw * (1 - cl) + ch.z * cl))
     key_obj(s["jaw"], f, rot=(0, jaw_open(t), 0))
     wide, squash = eye_scale(t)
     for ey in s["eyes"]:
         key_obj(ey, f, scale=(wide, wide, wide * squash))
     sad = during(t, T_SLUMP + 0.3, 23.9, 0.4) + 0.6 * during(t, 15.8, 16.6, 0.3)
-    up = 0.02 * (during(t, T_ECHO[0], 20.6, 0.2) + during(t, T_ROAR + 0.35, 36.5, 0.2))
+    up = 0.015 * (during(t, T_ECHO[0], 20.6, 0.2) + during(t, T_ROAR + 0.35, 36.5, 0.2))
     det = 0.6 * (during(t, T_TRY1, T_MEW1, 0.3) + during(t, T_TRY2, T_SQUEAK, 0.3)
                  + during(t, 25.6, T_ROAR, 0.15))
     for br, sg in zip(s["brows"], (-1, 1)):
-        key_obj(br, f, loc=(0.13, 0.085 * sg, 0.145 + up - 0.012 * det),
+        key_obj(br, f, loc=(0.115, 0.088 * sg, 0.085 + up - 0.01 * det),
                 rot=((0.5 * sad - det) * sg, 0, 0))
     d = ear_droop(t)
     for e, sg in zip(s["ears"], (-1, 1)):
         key_obj(e, f, rot=((0.35 - 1.3 * d) * sg, -0.35 * max(d, 0.0), 0))
 
-    # front legs (arms): swing when walking, fists on the big breath, out
-    # wide as a balloon, flung out on the roar, hugging the tree
-    fl, fr = s["legs"][0], s["legs"][1]
-    for a, sg in ((fl, -1), (fr, 1)):
-        swing = 0.35 * math.sin(ph) * w * sg
-        fwd = -0.25 + swing - 0.7 * during(t, T_TRY1 + 0.2, T_MEW1 + 0.1, 0.3) \
-            - 0.3 * during(t, 18.1, 18.6, 0.15) \
-            + 0.2 * sitting(t) \
-            + 0.35 * during(t, T_ROAR - 0.1, T_LEAP[0], 0.15) \
-            - 2.0 * during(t, T_LEAP[0], 37, 0.3)
-        out = 0.15 + 0.9 * during(t, T_TRY2 + 0.3, T_DEFLATE + 0.3, 0.3) \
-            + 1.0 * during(t, T_ROAR - 0.1, T_LEAP[0], 0.15) \
-            - 0.25 * clinging(t)
-        key_obj(a, f, rot=(out * sg, fwd, 0))
-    bl, br_ = s["legs"][2], s["legs"][3]
-    for lg, sg in ((bl, -1), (br_, 1)):
-        swing = 0.5 * math.sin(ph) * w * sg
-        fold = -1.0 * sitting(t) - 0.8 * clinging(t) \
-            + 0.4 * during(t, T_LEAP[0], T_LEAP[1] - 0.3, 0.15)
-        key_obj(lg, f, rot=(0.1 * sg * clinging(t), swing + fold, 0))
+    # legs: keep the paws on the ground whatever the body does (crouch,
+    # flop, rear up), swing them when walking; stretch out in the leap,
+    # grip the trunk at the top
+    ground = 1 - during(t, T_LEAP[0] + 0.05, 40, 0.1)
+    for k, lg in enumerate(s["legs"]):
+        front = k < 2
+        x = J.SHOULDER_X if front else 0.0
+        h = J.LEG_LEN - dz - x * math.sin(p)
+        a = math.acos(max(-1.0, min(1.0, h / J.LEG_LEN))) if h < J.LEG_LEN else 0.0
+        world = -a if front else a
+        gait = 1 if k in (0, 3) else -1
+        swing = 0.45 * math.sin(ph) * w * gait
+        on_ground = world - p + swing
+        air = (-0.9 if front else 0.9) * (1 - cl) + (-0.25 if front else 0.35) * cl \
+            + 0.08 * math.sin(TAU * 9 * t + k) * cl
+        key_obj(lg, f, rot=(0, on_ground * ground + air * (1 - ground), 0))
 
-    # tail: lazy sway, droops when sad, bristles straight and puffs up after
-    # the roar
+    # tail: lazy sway, droops when sad, bristles up and puffs after the roar
     puffed = during(t, T_ROAR + 0.3, 37, 0.25)
     limp = during(t, T_SLUMP + 0.2, 23.9, 0.5) + 0.5 * during(t, 15.0, 16.6, 0.3)
     for k, seg in enumerate(s["tail"]):
         wag = 0.15 * math.sin(TAU * 0.6 * t - 0.7 * k) * (1 - puffed) \
             + 0.04 * math.sin(TAU * 9 * t) * puffed
         if k == 0:
-            key_obj(seg, f, rot=(0, 0.35 * limp - 0.2 * puffed, math.pi + wag),
+            key_obj(seg, f, rot=(0, -0.45 + 0.6 * limp - 0.25 * puffed, math.pi + wag),
                     scale=(1 + 0.3 * puffed,) * 3)
         else:
-            key_obj(seg, f, rot=(0, -0.38 + 0.3 * limp + 0.28 * puffed, wag))
+            key_obj(seg, f, rot=(0, -0.3 + 0.32 * limp + 0.22 * puffed, wag))
     key_obj(s["tail_fluff"], f, scale=(1 + 0.8 * puffed,) * 3)
 
 
@@ -640,6 +656,9 @@ def record(scene, frames, objs):
         out[k][0] = out[k][1]
         out[k][-1] = out[k][-2]
     return out
+
+
+CLING_HEAD = cling_head()
 
 
 def pip_look(t):
