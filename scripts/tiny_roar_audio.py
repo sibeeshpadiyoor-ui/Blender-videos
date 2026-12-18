@@ -17,8 +17,8 @@ sys.path.insert(0, str(ROOT))
 
 import waterhole_ep1_audio as B  # noqa: E402
 from waterhole_ep1_audio import (SR, band, blip, env, note, noise,  # noqa: E402
-                                 pluck, put, slide, squeak, thump, tt)
-from waterhole_ep2_audio import creak, inhale, music, whoosh  # noqa: E402
+                                 put, slide, squeak, thump, tt)
+from waterhole_ep2_audio import creak, inhale, whoosh  # noqa: E402
 from gnome_alone_audio import add, birds, raspberry, rustle  # noqa: E402
 from toasty_audio import hiccup, sigh  # noqa: E402
 
@@ -71,19 +71,66 @@ def pad_step():
     return add(blip(160, 110, 0.06, 0.35), band(noise(0.04), 300, 1500) * env(0.04, 0.001, 0.01) * 0.1)
 
 
-def roar(d=2.0):
-    """The giant ROAR: a growling saw with a noisy throat, a sub-bass
-    thump and a long tail."""
+def _resonate(x, freqs, bw):
+    """Time-varying two-pole resonator: freqs is per-sample centre Hz."""
+    y = np.zeros_like(x)
+    r = np.exp(-np.pi * bw / SR)
+    a2 = r * r
+    a1s = -2 * r * np.cos(2 * np.pi * freqs / SR)
+    g = 1 - r
+    y1 = y2 = 0.0
+    for n in range(len(x)):
+        v = g * x[n] - a1s[n] * y1 - a2 * y2
+        y2, y1 = y1, v
+        y[n] = v
+    return y
+
+
+def _smooth_noise(d, rate):
+    """Slowly wandering random curve in [-1, 1] (rate = changes/sec)."""
+    k = max(2, int(d * rate) + 2)
+    pts = rng.uniform(-1, 1, k)
+    return np.interp(np.linspace(0, k - 1, int(d * SR)), np.arange(k), pts)
+
+
+def roar(d=2.3):
+    """The giant ROAR, built like a real big-cat roar: a rough, irregular
+    glottal source (jitter, period doubling, breath) through a throat that
+    opens on "AAA" and closes to "OOUGH", with a chest layer an octave
+    down and a jungle echo."""
     t = tt(d)
-    f = 95 * (1 + 0.25 * np.exp(-t / 0.12)) * (1 + 0.04 * np.sin(2 * np.pi * 6 * t)) \
-        * (0.75 + 0.25 * np.exp(-t / 0.8))
-    ph = np.cumsum(f) / SR
-    saw = 2 * (ph % 1.0) - 1
-    throat = band(saw * (0.7 + 0.3 * np.sin(2 * np.pi * 31 * t)), 60, 2400)
-    breath = band(noise(d), 200, 3500) * 0.6
-    shape = np.minimum(t / 0.03, 1) * np.exp(-t / 0.75)
-    sub = band(noise(d), 25, 120) * np.minimum(t / 0.02, 1) * np.exp(-t / 0.6) * 1.6
-    return add((throat + breath) * shape * 0.9 + sub, thump(1.8) * 0.9)
+    u = t / d
+    f0 = 120 + 80 * np.minimum(t / 0.25, 1) - 85 * np.clip((t - 0.35) / (d - 0.35), 0, 1)
+    f0 = f0 * (1 + 0.05 * _smooth_noise(d, 30) + 0.02 * _smooth_noise(d, 9))
+    ph = np.cumsum(f0) / SR
+    frac = ph % 1.0
+    pulse = np.where(frac < 0.45, np.sin(np.pi * frac / 0.45) ** 2, 0.0)
+    pulse = np.diff(pulse, prepend=0.0) * 40          # glottal flow derivative
+    odd = (np.floor(ph) % 2) * 2 - 1                  # alternate pulses -> f0/2 roughness
+    pulse *= 1 + 0.35 * odd * np.clip(t / 0.4, 0, 1)
+    rough = 1 + 0.3 * _smooth_noise(d, 60)
+    breath = noise(d) * (0.25 + 0.5 * np.clip((t - 1.4) / 0.8, 0, 1))
+    src = pulse * rough + breath * (0.4 + 0.6 * np.where(frac < 0.5, 1.0, 0.4))
+    vowel = np.clip((t - 0.5) / 1.3, 0, 1) ** 0.8     # AAA -> OOO
+    out = np.zeros_like(t)
+    for (fa, fo, bw, g) in ((780, 420, 130, 1.0), (1250, 780, 160, 0.7),
+                            (2600, 2350, 250, 0.35), (3500, 3300, 320, 0.18)):
+        fr = fa + (fo - fa) * vowel
+        out += _resonate(src, fr, bw) * g
+    chest = band(out, 40, 400)
+    chest = np.interp(np.arange(len(t)) * 0.5, np.arange(len(t)), chest)  # an octave down
+    out = out + chest * 0.8
+    shape = np.clip(t / 0.15, 0, 1) ** 1.5 * (1 - np.clip((t - 1.3) / (d - 1.3), 0, 1) ** 1.3)
+    out = band(out * shape, 50, 6000)
+    out /= np.max(np.abs(out)) + 1e-9
+    wet = np.zeros(len(out) + int(0.6 * SR))
+    wet[:len(out)] += out
+    for dl, gn in ((0.11, 0.32), (0.19, 0.24), (0.31, 0.17), (0.46, 0.11)):
+        i = int(dl * SR)
+        wet[i:i + len(out)] += band(out, 80, 2500) * gn
+    wet[:int(0.5 * SR)] += thump(1.8)[:int(0.5 * SR)] * 0.5
+    wet *= np.clip((len(wet) - np.arange(len(wet))) / (0.4 * SR), 0, 1)
+    return wet / np.max(np.abs(wet)) * 1.6
 
 
 def poof():
@@ -91,28 +138,63 @@ def poof():
     return band(noise(d), 600, 5000) * env(d, 0.002, 0.12) * 0.45
 
 
+def _ha(f0, dd, vowel="a", g=1.0):
+    """One parrot "ha": a breathy h, then a buzzy, nasal voiced vowel whose
+    pitch bends down, like a parrot imitating a human laugh."""
+    h = 0.035
+    d = h + dd
+    t = tt(d)
+    fr = f0 * (1.08 - 0.22 * np.clip((t - h) / dd, 0, 1)) \
+        * (1 + 0.04 * _smooth_noise(d, 40))
+    ph = np.cumsum(fr) / SR
+    frac = ph % 1.0
+    buzz = np.where(frac < 0.3, np.sin(np.pi * frac / 0.3) ** 2, 0.0)
+    buzz = np.diff(buzz, prepend=0.0) * 25 * (1 + 0.25 * _smooth_noise(d, 90))
+    voiced = np.clip((t - h) / 0.012, 0, 1) * np.clip((d - t) / 0.03, 0, 1)
+    breath = noise(d) * (np.clip(1 - t / (h + 0.01), 0, 1) * 1.2 + 0.18)
+    src = buzz * voiced + breath
+    forms = {"a": ((1100, 180, 1.0), (1750, 200, 0.8), (3000, 300, 0.5)),
+             "e": ((700, 160, 0.8), (2300, 220, 0.9), (3200, 300, 0.5)),
+             "i": ((450, 150, 0.6), (2800, 250, 1.0), (3600, 300, 0.5))}[vowel]
+    out = sum(_resonate(src, np.full(len(t), fq), bw) * gg for fq, bw, gg in forms)
+    out = band(out, 350, 7000)
+    return out / (np.max(np.abs(out)) + 1e-9) * g
+
+
 def snicker(n=3, f=1500):
-    out = np.zeros(int(SR * (0.12 * n + 0.1)))
+    """A suppressed parrot "heh-heh-heh"."""
+    gap = 0.13
+    out = np.zeros(int(SR * (gap * n + 0.2)))
     for k in range(n):
-        s = slide(f * (1 - 0.04 * k), f * 0.8, 0.07, 30) * 0.3 \
-            + band(noise(0.07), 1500, 5000) * env(0.07, 0.003, 0.03) * 0.25
-        i = int(SR * 0.12 * k)
+        s = _ha(f * 0.38 * (1 - 0.03 * k), 0.06, "e", 0.3)
+        i = int(SR * gap * k)
         out[i:i + len(s)] += s
     return out
 
 
 def cackle(d, f=1250, rate=6.5):
-    """Pip laughing: a run of squawky "ha"s."""
-    out = np.zeros(int(SR * d) + SR // 4)
+    """Pip laughing: an uneven run of raspy "HA-ha-ha"s, rising into a
+    squawky wheeze and tumbling down, then a last breathy "heh"."""
+    out = np.zeros(int(SR * d) + SR // 2)
     n = int(d * rate)
+    tpos = 0.0
     for k in range(n):
-        ff = f * rng.uniform(0.9, 1.15)
-        dd = rng.uniform(0.08, 0.11)
-        s = slide(ff * 1.2, ff * 0.75, dd, 25) * 0.35 + \
-            band(noise(dd), 1200, 4500) * env(dd, 0.004, dd / 2) * 0.3
-        i = int(SR * k / rate)
-        out[i:i + len(s)] += s
-    return out
+        u = k / max(n - 1, 1)
+        f0 = f * 0.42 * (1.15 - 0.3 * u + 0.12 * np.sin(np.pi * u * 1.5)) \
+            * rng.uniform(0.95, 1.06)
+        dd = rng.uniform(0.07, 0.1) + (0.06 if k == 0 else 0.0)
+        vw = "a" if k % 3 else ("e" if k else "a")
+        s = _ha(f0, dd, vw, (1.0 if k == 0 else rng.uniform(0.6, 0.85))
+                * (1 - 0.3 * u))
+        i = int(SR * tpos)
+        out[i:i + len(s)] += s[:len(out) - i]
+        tpos += (1 / rate) * rng.uniform(0.8, 1.2)
+        if tpos > d - 0.1:
+            break
+    tail = _ha(f * 0.33, 0.12, "e", 0.35)
+    i = min(int(SR * (tpos + 0.05)), len(out) - len(tail))
+    out[i:i + len(tail)] += tail
+    return out * 0.5
 
 
 def river(d):
@@ -122,15 +204,92 @@ def river(d):
 
 # ----------------------------------------------------------------- music
 
-# C major, a bouncy marimba strut
-MEL_A = [72, None, 76, 79, 76, None, 72, None, 74, 76, 77, None, 76, 74, 72, None,
-         72, None, 76, 79, 81, 79, 76, None, 74, 72, 71, 74, 72, None, None, None]
-BASS_A = [36, 43, 41, 43, 36, 43, 38, 43]
-# the slump: slow and sad (minor)
-MEL_S = [72, None, 70, 68, 67, None, None, None, 68, None, 67, 63, 60, None, None, None]
-BASS_S = [36, 32, 31, 31]
-# cheeky reprise for the treetop
-MEL_H = [79, 76, 72, 76, 79, None, 84, None]
+# A jungle band unlike the earlier episodes' pluck-and-bass bed:
+# wooden marimba, a "sneaky" bassoon bass, bongos, shaker and woodblock.
+
+def marimba(f, d=0.5, g=1.0):
+    t = tt(d)
+    s = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.28) \
+        + 0.35 * np.sin(2 * np.pi * f * 3.93 * t) * np.exp(-t / 0.05) \
+        + 0.12 * np.sin(2 * np.pi * f * 9.2 * t) * np.exp(-t / 0.015)
+    click = band(noise(d), 1500, 6000) * np.exp(-t / 0.004) * 0.15
+    return (s + click) * np.minimum(t / 0.002, 1) * g * 0.5
+
+
+def bassoon(f, d=0.22, g=1.0):
+    """Short reedy staccato bass note (the comic tiptoe bass)."""
+    t = tt(d)
+    ph = np.cumsum(f * (1 + 0.006 * np.sin(2 * np.pi * 5.5 * t))) / SR
+    saw = 2 * (ph % 1.0) - 1
+    sq = np.sign(np.sin(2 * np.pi * ph)) * 0.4
+    s = band(saw + sq, 40, 900 + 2 * f)
+    e = np.minimum(t / 0.015, 1) * np.clip((d - t) / 0.05, 0, 1)
+    return s * e * g * 0.28
+
+
+def bongo(high=True, g=1.0):
+    d = 0.18
+    t = tt(d)
+    f0 = 420 if high else 290
+    f = f0 * (1 + 0.5 * np.exp(-t / 0.01))
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / (0.06 if high else 0.09))
+    slap = band(noise(d), 1200, 6000) * np.exp(-t / 0.006) * 0.35
+    return (body + slap) * g * 0.45
+
+
+def shaker(g=1.0):
+    d = 0.09
+    t = tt(d)
+    return band(noise(d), 6000, 12000) * np.sin(np.pi * t / d) ** 2 * g * 0.08
+
+
+def woodblock(g=1.0):
+    d = 0.08
+    t = tt(d)
+    return (np.sin(2 * np.pi * 1180 * t) + 0.4 * np.sin(2 * np.pi * 2650 * t)) \
+        * np.exp(-t / 0.018) * g * 0.25
+
+
+BONGO_PAT = "H.LH..L.H.LH.LL."   # 16 sixteenths per bar: H high, L low
+
+
+def jungle_music(t0, t1, bpm, melody, bass, gain=1.0, drums=True, mel_pan=0.25):
+    six = 60 / bpm / 4
+    i = 0
+    t = t0
+    while t < t1 - 0.05:
+        if i % 2 == 0:
+            m = melody[(i // 2) % len(melody)]
+            if m is not None:
+                put(marimba(note(m)), t, gain, mel_pan)
+                if drums:     # tremolo double-hit for sparkle
+                    put(marimba(note(m), 0.3, 0.35), t + six * 0.5, gain, mel_pan)
+        if i % 4 == 0:
+            b = bass[(i // 4) % len(bass)]
+            if b is not None:
+                put(bassoon(note(b), 0.22 if drums else 0.6), t, gain, -0.25)
+        if drums:
+            c = BONGO_PAT[i % 16]
+            if c != ".":
+                put(bongo(c == "H", 0.9 if i % 4 == 0 else 0.6), t, gain, -0.4 if c == "H" else 0.1)
+            if i % 2 == 1:
+                put(shaker(1.0 if i % 4 == 3 else 0.6), t, gain, 0.5)
+            if i % 32 == 28:
+                put(woodblock(), t, gain, 0.3)
+        i += 1
+        t += six
+
+
+# D dorian, a sneaky jungle strut (eighth notes)
+MEL_A = [62, None, 65, 67, 69, None, 67, 65, 62, None, 60, 62, 65, None, None, None,
+         62, None, 65, 67, 69, 72, 71, 69, 67, 65, 64, 65, 62, None, None, None]
+BASS_A = [38, 45, 36, 43, 38, 45, 41, 45]
+# the slump: lonely marimba, low and slow (D minor)
+MEL_S = [69, None, 67, None, 65, None, 64, None, 62, None, None, None, 61, None, 62, None]
+BASS_S = [38, 34, 33, 33]
+# cheeky treetop reprise (D major brightening)
+MEL_H = [74, 69, 66, 69, 74, None, 78, None, 76, 74, 71, 74, 69, None, None, None]
+BASS_H = [38, 45, 43, 45]
 
 
 def main():
@@ -141,11 +300,13 @@ def main():
     put(B.wind(DUR), 0, 0.4)
 
     # --- music
-    music(0.0, A.T_SLUMP - 0.2, 108, MEL_A, BASS_A, 0.6)
-    music(A.T_SLUMP + 0.3, 25.8, 70, MEL_S, BASS_S, 0.45)
-    music(A.T_PULL + 0.1, 35.4, 120, MEL_H, BASS_A, 0.5)
-    for k, n in enumerate((72, 76, 79, 84)):                       # button at the end
-        put(pluck(note(n), 0.6, 0.15, 0.3), 35.35 + k * 0.07, 0.8, 0.1)
+    jungle_music(0.0, A.T_SLUMP - 0.2, 104, MEL_A, BASS_A, 0.4)
+    jungle_music(A.T_SLUMP + 0.3, 25.8, 64, MEL_S, BASS_S, 0.38, drums=False)
+    jungle_music(A.T_PULL + 0.1, 35.4, 118, MEL_H, BASS_H, 0.36)
+    for k, n in enumerate((62, 66, 69, 74)):                       # button at the end
+        put(marimba(note(n), 0.7), 35.3 + k * 0.06, 0.9, 0.1)
+    put(bongo(False), 35.3 + 0.24, 0.9, -0.2)
+    put(woodblock(), 35.3 + 0.3, 0.8, 0.3)
 
     # footsteps
     for t0, t1 in (A.T_ENTER, (A.T_TRY3, A.T_TRY3 + 1.0), (A.T_TRY4, A.T_TRY4 + 1.0)):
