@@ -35,6 +35,40 @@ def test_grounded(ep):
             assert (R["root"][fr] - R["root"][fr - 1]).length < 0.35, t
 
 
+def test_paws_planted(ep):
+    """Standing or walking (not peeking, fishing, sitting or flying), every
+    paw sits on the floor: the knees bend to take up the body's height."""
+    A, R = ep["A"], ep["R"]
+    for fr in range(1, 865):
+        t = (fr - 1) / FPS
+        if t < 3.2 or 4.5 < t < 6.8 or t > A.T_LEAP[0] - 0.1 or A.sitting(t) > 0 \
+                or A.T_SNEEZE - 0.6 < t < A.T_SNEEZE + 0.5:
+            continue
+        for k in range(4):
+            if k == 1 and t < 7.0:
+                continue
+            z = R["paw%d" % k][fr].z
+            assert -0.01 < z < 0.075, (t, k, round(z, 3))
+
+
+def test_knees_bend(ep):
+    """The legs are jointed: a standing cat has soft knees, not stilts."""
+    scene, c = ep["scene"], ep["cat"]
+    scene.frame_set(int(9.5 * FPS) + 1)
+    for kn in c["knees"]:
+        assert abs(kn.rotation_euler.y) > 0.15
+
+
+def test_spine_bends(ep):
+    """Chest and hips pitch separately (the back curves)."""
+    scene, c = ep["scene"], ep["cat"]
+    seen = 0.0
+    for fr in range(1, 865, 6):
+        scene.frame_set(fr)
+        seen = max(seen, abs(c["chest"].rotation_euler.y))
+    assert seen > 0.2
+
+
 def test_fish_in_bowl(ep):
     from bvid import livingroom as L
     R = ep["R"]
@@ -81,6 +115,11 @@ def test_no_pose_pops(ep):
     c, fi = ep["cat"], ep["fish"]
     checks = [
         ("body", c["body"], lambda o: o.rotation_euler.y, 0.2),
+        ("chest", c["chest"], lambda o: o.rotation_euler.y, 0.2),
+        ("leg", c["legs"][0], lambda o: o.rotation_euler.y, 0.45),
+        ("hind leg", c["legs"][2], lambda o: o.rotation_euler.y, 0.45),
+        ("knee", c["knees"][0], lambda o: o.rotation_euler.y, 0.5),
+        ("hind knee", c["knees"][3], lambda o: o.rotation_euler.y, 0.5),
         ("head pitch", c["head"], lambda o: o.rotation_euler.y, 0.3),
         ("head yaw", c["head"], lambda o: o.rotation_euler.z, 0.3),
         ("jaw", c["jaw"], lambda o: o.rotation_euler.y, 0.25),

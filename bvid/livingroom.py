@@ -31,6 +31,10 @@ LAMP_TOP = (0.3, 1.12, 1.72)
 
 # cat
 LEG_LEN = 0.30
+THIGH, SHIN = 0.16, 0.16            # jointed legs: a little longer than LEG_LEN
+PAW_DROP = 0.025                     # paw centre above the floor
+CHEST = (0.14, 0.0, 0.03)            # spine joint, in the hips' frame
+FRONT_ROOT = (0.15, 0.0, -0.05)      # shoulder, in the chest's frame
 HIPS = (-0.13, 0.0, 0.32)
 SHOULDER_X = 0.29
 CAT_HEAD = (0.11, 0.12, 0.1)     # skull radii
@@ -106,6 +110,33 @@ def _cap(name, r, z0, z1, mat, parent=None, loc=(0, 0, 0), segs=40, rings=20,
 
 # ---------------------------------------------------------------------- cat
 
+BLOB_K = 0.575          # surface radius of a lone metaball of radius 1
+
+
+def blob(family, name, parent, loc, radii, mat, rot=(0, 0, 0)):
+    """One soft piece of a body that melts into every other piece of the same
+    family (Blender metaballs), so the body bends like one skin.  Returns a
+    pivot that can be scaled freely (fur puff)."""
+    bpy = _bpy()
+    scene = bpy.context.scene
+    if family not in bpy.data.objects:
+        mb = bpy.data.metaballs.new(family)
+        mb.threshold, mb.resolution, mb.render_resolution = 0.6, 0.02, 0.007
+        mb.materials.append(mat)
+        base = bpy.data.objects.new(family, mb)
+        scene.collection.objects.link(base)
+    n = sum(1 for o in bpy.data.objects if o.name.startswith(family + "."))
+    pv = T.pivot(name, parent, loc=loc, rot=rot)
+    mb = bpy.data.metaballs.new(f"{family}.{n + 1:03d}")
+    e = mb.elements.new()
+    e.type, e.radius, e.stiffness = "BALL", 1.0, 2.0
+    o = bpy.data.objects.new(f"{family}.{n + 1:03d}", mb)
+    scene.collection.objects.link(o)
+    o.parent = pv
+    o.scale = tuple(r / BLOB_K for r in radii)
+    return pv
+
+
 def cat(name="Pounce"):
     """A charcoal-and-white tuxedo cat on four legs, built like the Episode 1
     animals: smooth shapes, no stripes (so he can't pass for Episode 6's
@@ -124,30 +155,54 @@ def cat(name="Pounce"):
 
     root = T.pivot(name)
     body = T.pivot(name + "Body", root, loc=HIPS)
-    chest = T.pivot(name + "Chest", body, loc=(0.14, 0, 0.03))
-    torso = T.ellipsoid(name + "Torso", (0.23, 0.11, 0.115), fur_x, chest)
-    T.ellipsoid(name + "Belly", (0.17, 0.085, 0.07), cream, chest,
-                loc=(0.02, 0, -0.065), outline=False)
-    T.ellipsoid(name + "Bib", (0.08, 0.09, 0.11), cream, chest,
-                loc=(0.17, 0, 0.0), outline=False)
-    rump = T.ellipsoid(name + "Rump", (0.11, 0.115, 0.11), fur_x, body,
-                       loc=(0.0, 0, 0.02))
+    chest = T.pivot(name + "Chest", body, loc=CHEST)
+    # one soft skin (metaballs) over the spine, neck and leg tops, so the
+    # cat bends and stretches like one body, not a stack of parts
+    skin = name + "Skin"
+    torso = blob(skin, name + "Torso", chest, (0.05, 0, 0.0), (0.17, 0.1, 0.105), fur_x)
+    waist = blob(skin, name + "Waist", body, (0.1, 0, 0.012), (0.15, 0.092, 0.095), fur_x)
+    T.ellipsoid(name + "Belly", (0.16, 0.08, 0.065), cream, body,
+                loc=(0.14, 0, -0.045), outline=False)
+    T.ellipsoid(name + "Bib", (0.085, 0.085, 0.115), cream, chest,
+                loc=(0.185, 0, -0.005), outline=False)
+    rump = blob(skin, name + "Rump", body, (-0.01, 0, 0.02), (0.11, 0.1, 0.1), fur_x)
 
-    legs, paws = [], []
-    for key, x, y in (("FL", SHOULDER_X, -0.065), ("FR", SHOULDER_X, 0.065),
-                      ("BL", 0.0, -0.07), ("BR", 0.0, 0.07)):
-        lg = T.pivot(name + "Leg" + key, body, loc=(x, y, -0.02))
-        T.limb(name + "LegFur" + key, 0.04, 0.032, LEG_LEN - 0.06, fur_z, lg)
-        T.limb(name + "Sock" + key, 0.034, 0.033, 0.07, cream, lg,
-               loc=(0.0, 0, -LEG_LEN + 0.09), outline=False)
-        p = T.ellipsoid(name + "Paw" + key, (0.045, 0.036, 0.025), cream, lg,
-                        loc=(0.015, 0, -LEG_LEN + 0.025))
+    legs, knees, paws = [], [], []
+    for key, front, y in (("FL", True, -0.065), ("FR", True, 0.065),
+                          ("BL", False, -0.07), ("BR", False, 0.07)):
+        if front:
+            lg = T.pivot(name + "Leg" + key, chest,
+                         loc=(FRONT_ROOT[0], y, FRONT_ROOT[2]))
+            T.limb(name + "LegFur" + key, 0.042, 0.032, THIGH, fur_z, lg)
+            blob(skin, name + "Shoulder" + key, lg, (0.0, 0, -0.03),
+                 (0.05, 0.04, 0.075), fur_z)
+        else:
+            lg = T.pivot(name + "Leg" + key, body, loc=(0.0, y, -0.02))
+            T.limb(name + "LegFur" + key, 0.05, 0.03, THIGH, fur_z, lg)
+            blob(skin, name + "Haunch" + key, lg, (0.01, 0, -0.04),
+                 (0.07, 0.045, 0.095), fur_z)
+        kn = T.pivot(name + "Knee" + key, lg, loc=(0, 0, -THIGH))
+        T.ellipsoid(name + "KneeBall" + key, (0.031, 0.031, 0.031), fur_z, kn,
+                    outline=False)
+        T.limb(name + "Shin" + key, 0.03, 0.03, SHIN - 0.02, cream, kn)
+        T.limb(name + "ShinFur" + key, 0.0315, 0.031, SHIN * 0.45, fur_z, kn,
+               outline=False)
+        p = T.ellipsoid(name + "Paw" + key, (0.045, 0.036, 0.025), cream, kn,
+                        loc=(0.015, 0, -(SHIN - PAW_DROP)))
+        # rest pose: soft knees with the paw on the floor
+        l2, dd = SHIN - PAW_DROP, LEG_LEN - PAW_DROP
+        al = math.acos((THIGH ** 2 + dd ** 2 - l2 ** 2) / (2 * THIGH * dd))
+        kk = math.pi - math.acos((THIGH ** 2 + l2 ** 2 - dd ** 2) / (2 * THIGH * l2))
+        sg = -1 if front else 1
+        lg.rotation_euler.y, kn.rotation_euler.y = sg * al, -sg * kk
+        p.rotation_euler.y = -sg * (al - kk)
         legs.append(lg)
+        knees.append(kn)
         paws.append(p)
 
-    T.ellipsoid(name + "Neck", (0.075, 0.08, 0.09), fur_x, body,
-                loc=(0.35, 0, 0.1), rot=(0, -0.5, 0))
-    head = T.pivot(name + "Head", body, loc=(0.4, 0, 0.21))
+    blob(skin, name + "Neck", chest, (0.2, 0, 0.08), (0.075, 0.07, 0.1), fur_x,
+         rot=(0, -0.5, 0))
+    head = T.pivot(name + "Head", chest, loc=(0.26, 0, 0.18))
     T.ellipsoid(name + "Skull", CAT_HEAD, plain, head)
     T.ellipsoid(name + "Blaze", (0.03, 0.022, 0.05), cream, head,
                 loc=(0.085, 0, 0.02), rot=(0, -0.5, 0), outline=False)
@@ -155,8 +210,8 @@ def cat(name="Pounce"):
                          loc=(0.085, 0, -0.035))
     nose = T.ellipsoid(name + "Nose", (0.016, 0.022, 0.012), pink, head,
                        loc=(0.132, 0, -0.012), outline=0.004)
-    T.ellipsoid(name + "MouthIn", (0.035, 0.045, 0.022), mouth_m, head,
-                loc=(0.09, 0, -0.06), outline=False)
+    T.ellipsoid(name + "MouthIn", (0.03, 0.038, 0.018), mouth_m, head,
+                loc=(0.075, 0, -0.05), outline=False)
     T.ellipsoid(name + "Tongue", (0.025, 0.028, 0.01), tongue, head,
                 loc=(0.1, 0, -0.072), outline=False)
     jaw = T.pivot(name + "Jaw", head, loc=(0.04, 0, -0.055))
@@ -199,18 +254,19 @@ def cat(name="Pounce"):
 
     tail = []
     parent, loc = body, (-0.1, 0, 0.04)
-    radii = (0.02, 0.018, 0.017, 0.016, 0.015, 0.016)
+    radii = (0.021, 0.02, 0.019, 0.018, 0.017, 0.016, 0.015, 0.015, 0.016)
     for k, r in enumerate(radii):
         seg = T.pivot(name + f"Tail{k}", parent, loc=loc,
-                      rot=(0, -0.5, math.pi) if k == 0 else (0, -0.22, 0))
+                      rot=(0, -0.5, math.pi) if k == 0 else (0, -0.15, 0))
         T.limb(name + "TailSeg", r, radii[k + 1] if k + 1 < len(radii) else r * 0.8,
-               0.085, fur_t, seg, axis="X", outline=0.006)
+               0.062, fur_t, seg, axis="X", outline=0.006)
+        T.ellipsoid(name + "TailJoint", (r, r, r), fur_t, seg, outline=False)
         tail.append(seg)
-        parent, loc = seg, (0.085, 0, 0)
+        parent, loc = seg, (0.06, 0, 0)
     return dict(root=root, body=body, chest=chest, head=head, muzzle=muzzle,
                 jaw=jaw, ears=ears, eyes=eyes, brows=brows, nose=nose,
-                whiskers=whiskers, legs=legs, paws=paws, tail=tail,
-                fur=[torso, rump])
+                whiskers=whiskers, legs=legs, knees=knees, paws=paws, tail=tail,
+                fur=[torso, rump, waist])
 
 
 # ----------------------------------------------------------------- goldfish
@@ -263,6 +319,10 @@ _bubble_mats = {}
 
 def bubble(name, r, parent=None):
     """A see-through soap bubble with a soft shine; scale it to grow/pop."""
+    try:                       # cached materials die with a scene reset
+        [m.name for m in _bubble_mats.values()]
+    except ReferenceError:
+        _bubble_mats.clear()
     if not _bubble_mats:
         _bubble_mats["skin"] = see_through("BubbleSkin", (0.8, 0.92, 1.0), 0.14,
                                            rough=0.02, coat=1.0, emit=0.05)

@@ -374,6 +374,10 @@ _eye_mats = {}
 def eye(name, parent, loc, r, toward=(1, 0, 0), pupil=0.55):
     """Big cartoon eye.  Returns its pivot: rotate to look around, scale
     Z towards 0 to blink."""
+    try:                       # cached materials die with a scene reset
+        [m.name for m in _eye_mats.values()]
+    except ReferenceError:
+        _eye_mats.clear()
     if not _eye_mats and painterly():
         _eye_mats["white"] = glossy("EyeWhite", (0.9, 0.88, 0.84), 0.25, 0.8)
         _eye_mats["black"] = glossy("Pupil", (0.02, 0.012, 0.01), 0.05)

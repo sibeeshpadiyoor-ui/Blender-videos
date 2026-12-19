@@ -248,22 +248,64 @@ def fur_puff(t):
         if t > T_SNEEZE else 0.0
 
 
+def spine_split(t, p):
+    """(hips pitch, chest pitch relative to hips): the back takes the body
+    pitch in two places, plus its own curves (sitting, crouch, bubble)."""
+    arch = 0.22 * crouch(t) - 0.3 * sitting(t) \
+        + 0.25 * during(t, T_CATCH + 0.3, T_POP, 0.4) \
+        - 0.18 * during(t, T_LEAP[0] + 0.05, T_CATCH, 0.12) \
+        + 0.1 * bump(t, T_SNEEZE - 0.05, 0.15, 0.4)
+    hips = 0.55 * p + arch
+    return hips, p - hips
+
+
+def solve_leg(phi, d):
+    """Two-bone leg: the line from root to paw centre points at world angle
+    phi (about Y; + swings the paw back) and is d long.  The joint (elbow or
+    hock) sits behind the line.  Returns (upper world angle, knee angle)."""
+    l1, l2 = L.THIGH, L.SHIN - L.PAW_DROP
+    top, soft = l1 + l2 - 0.002, 0.04      # ease into full stretch, no snap
+    if d > top - soft:
+        d = top - soft * math.exp(-(d - (top - soft)) / soft)
+    d = max(0.05, d)
+    al = math.acos(max(-1.0, min(1.0, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))))
+    k = math.acos(max(-1.0, min(1.0, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2))))
+    return phi + al, -(math.pi - k)
+
+
+def leg_root_z(front, y_hips, dz, hp, cp):
+    """Height of a leg root above the floor (roll and yaw ignored)."""
+    z = L.HIPS[2] - dz
+    if not front:
+        return z - 0.02 * math.cos(hp)
+    cx, cz = L.CHEST[0], L.CHEST[2]
+    z += -cx * math.sin(hp) + cz * math.cos(hp)
+    fx, fz = L.FRONT_ROOT[0], L.FRONT_ROOT[2]
+    return z - fx * math.sin(hp + cp) + fz * math.cos(hp + cp)
+
+
 def pose_cat(c, f, t):
     key_obj(c["root"], f, loc=tuple(cat_pos(t)), rot=(0, 0, cat_yaw(t)))
     w = walking(t)
     ph = TAU * 2.6 * t
     p, dz = body_pitch(t), body_drop(t)
+    hp, cp = spine_split(t, p)
     shake = 0.25 * math.sin(TAU * 7 * t) * during(t, 18.3, 19.1, 0.12)
     wig = 0.12 * math.sin(TAU * 3.2 * t) * during(t, 23.0, T_LEAP[0] - 0.15, 0.2)
     bob = 0.012 * abs(math.sin(ph)) * w
+    breathe = 0.012 * math.sin(TAU * 0.45 * t)
+    stretch = 0.1 * during(t, T_LEAP[0] + 0.05, T_CATCH, 0.12)
+    sway = 0.06 * math.sin(ph) * w
     key_obj(c["body"], f, loc=(L.HIPS[0], 0, L.HIPS[2] - dz + bob),
-            rot=(shake, p, 0.04 * math.sin(ph) * w + wig))
+            rot=(shake, hp, sway + wig))
+    key_obj(c["chest"], f, rot=(-0.5 * shake, cp, -1.6 * sway - 0.7 * wig),
+            scale=(1 + stretch, 1 + breathe, 1 + breathe))
     fp = fur_puff(t)
     for o in c["fur"]:
         key_obj(o, f, scale=(1 + 0.6 * fp, 1 + fp, 1 + fp))
 
     roll, pitch, yaw = head_rot(t)
-    key_obj(c["head"], f, rot=(roll, pitch - p * 0.0, yaw))
+    key_obj(c["head"], f, rot=(roll, pitch, yaw + 0.9 * sway + 0.3 * wig))
     key_obj(c["jaw"], f, rot=(0, jaw_open(t), 0))
     wide, squash = eye_scale(t)
     for ey in c["eyes"]:
@@ -277,46 +319,61 @@ def pose_cat(c, f, t):
     for e, sg in zip(c["ears"], (-1, 1)):
         key_obj(e, f, rot=((0.3 + 0.9 * eb) * sg, 0.5 * eb, 0))
 
-    # legs: planted on the floor (crouch, sit, rear up); FR paw dips into
-    # the bowl; a shake of the wet paw; stretched in the leap; paddling in
-    # the bubble
-    ground = 1 - during(t, T_LEAP[0] + 0.04, 40, 0.06)
+    # legs: jointed.  On the ground each paw stays under its shoulder or hip
+    # and the knee bends to take up the height; the FR paw dips into the
+    # bowl and shakes; stretched in the leap; paddling in the bubble
+    ground = 1 - during(t, T_LEAP[0] + 0.02, 40, 0.26)
     flo = during(t, T_CATCH + 0.15, T_POP + 1, 0.3)
-    for k, lg in enumerate(c["legs"]):
+    leap = during(t, T_LEAP[0] + 0.02, T_CATCH, 0.26)
+    for k, (lg, kn, pw_) in enumerate(zip(c["legs"], c["knees"], c["paws"])):
         front = k < 2
-        x = L.SHOULDER_X if front else 0.0
-        h = L.LEG_LEN - dz - x * math.sin(p)
-        a = math.acos(max(-1.0, min(1.0, h / L.LEG_LEN))) if h < L.LEG_LEN else 0.0
-        world = -a if front else a
+        parent = hp + cp if front else hp
         gait = 1 if k in (0, 3) else -1
-        swing = 0.45 * math.sin(ph) * w * gait
-        on_ground = world - p + swing
+        swing = 0.4 * math.sin(ph) * w * gait
+        lift_ = 0.035 * max(0.0, math.cos(ph) * gait) * w
+        h = leg_root_z(front, 0, dz - bob, hp, cp) - L.PAW_DROP - lift_
+        phi, d = -swing, h / max(0.3, math.cos(swing))
         if k == 1:          # front right: the fishing paw
             reach = during(t, 4.6, 5.55, 0.2)
             dip = during(t, T_DIP, T_POP1, 0.15)
-            pw = -(2.1 - 0.35 * dip) - p
-            on_ground = on_ground * (1 - reach) + pw * reach
+            phi = phi * (1 - reach) - (2.1 - 0.35 * dip) * reach
+            d = d * (1 - reach) + 0.27 * reach
             sh = during(t, 5.65, 6.6, 0.1)
-            on_ground += sh * (-1.2 - p - on_ground) + 0.35 * math.sin(TAU * 8 * t) * sh
-        air = (-1.1 if front else 1.0)
-        pad = (-0.7 if front else 0.4) + 0.6 * math.sin(TAU * 2.5 * t + (k % 2) * math.pi
+            phi += sh * (-1.2 - phi) + 0.35 * math.sin(TAU * 8 * t) * sh
+            d += sh * (0.22 - d)
+        # in the air: front paws reach forward, hind legs trail, then paddle
+        air_phi = (-1.1 if front else 1.0) * (0.6 + 0.4 * leap)
+        pad = (-0.7 if front else 0.4) + 0.5 * math.sin(TAU * 2.5 * t + (k % 2) * math.pi
                                                       + (0.6 if front else 0))
-        air = air * (1 - flo) + pad * flo
-        key_obj(lg, f, rot=(0, on_ground * ground + air * (1 - ground), 0))
+        air_phi = air_phi * (1 - flo) + pad * flo
+        air_d = 0.27 * leap + (0.21 + 0.02 * math.sin(TAU * 2.5 * t + k)) * (1 - leap)
+        phi = phi * ground + (air_phi + parent) * (1 - ground)
+        d = d * ground + air_d * (1 - ground)
+        up, knee = solve_leg(phi, d)
+        if front:           # front joints bend forward, hind hocks back
+            up, knee = 2 * phi - up, -knee
+        key_obj(lg, f, rot=(0, up - parent, 0))
+        key_obj(kn, f, rot=(0, knee, 0))
+        key_obj(pw_, f, rot=(0, -(up + knee) * ground, 0))
 
-    # tail: up and curious, twitching when hunting, limp when sulking,
-    # puffed after the sneeze, curled in the bubble
+    # tail: a flowing S, up and curious; twitching when hunting, limp when
+    # sulking, puffed after the sneeze, curled in the bubble
     twitch = during(t, 22.4, T_LEAP[0], 0.2)
     limp = sitting(t) + 0.6 * during(t, T_SNEEZE + 0.3, T_SULK, 0.4)
     curl = during(t, T_CATCH, T_POP, 0.4)
+    n = len(c["tail"])
     for k, seg in enumerate(c["tail"]):
-        wag = 0.14 * math.sin(TAU * 0.6 * t - 0.7 * k) \
-            + 0.25 * math.sin(TAU * 3 * t - k) * twitch * (k / 5)
+        u = k / (n - 1)
+        wag = (0.1 + 0.12 * u) * math.sin(TAU * 0.55 * t - 0.75 * k) \
+            + 0.3 * math.sin(TAU * 3 * t - k) * twitch * u \
+            + 0.12 * math.sin(ph - 0.6 * k) * w
+        bend = 0.08 * math.sin(TAU * 0.35 * t - 0.5 * k)
         if k == 0:
             key_obj(seg, f, rot=(0, -0.5 + 0.9 * limp - 0.2 * curl, math.pi + wag),
                     scale=(1 + 0.5 * fp,) * 3)
         else:
-            key_obj(seg, f, rot=(0, -0.22 + 0.3 * limp - 0.25 * curl, wag))
+            key_obj(seg, f, rot=(0, -0.15 + bend + 0.22 * limp - 0.22 * curl
+                                 + (0.1 if k > n - 4 else 0.0) * (1 - limp), wag))
 
 
 # ----------------------------------------------------------------- Bloop
@@ -683,6 +740,7 @@ def build(scene, fmt, **_):
         "nose": (nose, (0, 0, 0)),
         "lips": (lips, (0, 0, 0)),
         "paw": (cat["paws"][1], (0, 0, 0)),
+        **{"paw%d" % k: (cat["paws"][k], (0, 0, 0)) for k in range(4)},
         "cat_centre": (centre, (0, 0, 0)),
     })
     n = frames[-1] + 2
