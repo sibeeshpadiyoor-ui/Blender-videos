@@ -285,18 +285,22 @@ def room_lights():
     so = bpy.data.objects.new("Sun", sun)
     bpy.context.scene.collection.objects.link(so)
     so.rotation_euler = Vector((0.35, 1.0, 0.75)).to_track_quat("Z", "Y").to_euler()
+    # Only the sun casts shadows: shadowed fills made a frame take ~70 s.
+    # Unshadowed fill leaks through walls, so it runs at 0.85x to match.
     for nm, loc, energy, size, col in (
-            ("Fill", (-1.5, -4.0, 2.4), 220, 4, (1.0, 0.92, 0.85)),
-            ("Top", (0.0, -0.2, 2.8), 120, 3, (1.0, 0.95, 0.88)),
-            ("Warm", (3.5, -2.0, 1.6), 50, 3, (1.0, 0.7, 0.45))):
+            ("Fill", (-1.5, -4.0, 2.4), 187, 4, (1.0, 0.92, 0.85)),
+            ("Top", (0.0, -0.2, 2.8), 102, 3, (1.0, 0.95, 0.88)),
+            ("Warm", (3.5, -2.0, 1.6), 42.5, 3, (1.0, 0.7, 0.45))):
         d = bpy.data.lights.new(nm, "AREA")
         d.energy, d.size, d.color = energy, size, col
+        d.use_shadow = False
         o = bpy.data.objects.new(nm, d)
         bpy.context.scene.collection.objects.link(o)
         o.location = loc
         o.rotation_euler = (Vector((0, 0.3, 0.6)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
     lp = bpy.data.lights.new("LampGlow", "POINT")
-    lp.energy, lp.color, lp.shadow_soft_size = 8, (1.0, 0.75, 0.45), 0.1
+    lp.energy, lp.color, lp.shadow_soft_size = 6.8, (1.0, 0.75, 0.45), 0.1
+    lp.use_shadow = False
     lo = bpy.data.objects.new("LampGlow", lp)
     bpy.context.scene.collection.objects.link(lo)
     lo.location = (LAMP[0], LAMP[1], LAMP_TOP[2] - 0.15)
@@ -306,6 +310,7 @@ def room_set(scene, rng):
     T.STYLE["look"] = "painterly"
     T.setup_eevee(scene)
     W.setup_painterly(scene)
+    scene.eevee.taa_render_samples = 10
     W.sky_painterly(scene)
     room_lights()
 

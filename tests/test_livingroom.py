@@ -51,3 +51,13 @@ def test_room(fresh_scene):
     s = L.room_set(fresh_scene, random.Random(1))
     for k in ("bowl", "water", "table", "sofa", "lamp", "window"):
         assert s[k] is not None, k
+
+
+def test_fast_lights():
+    import bpy
+    from bvid import livingroom as L
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    L.room_lights()
+    for nm in ("Fill", "Top", "Warm", "LampGlow"):
+        assert bpy.data.objects[nm].data.use_shadow is False
+    assert bpy.data.objects["Sun"].data.use_shadow is True
