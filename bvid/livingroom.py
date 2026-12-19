@@ -13,20 +13,21 @@ from animations import waterhole_ep1 as W
 from bvid import toon as T
 
 TABLE = (0.55, 0.25)             # side table centre (floor x, y)
-TABLE_Z = 0.42                   # table top height
+TABLE_Z = 0.25                   # coffee table top height
+TABLE_R = 0.3
 BOWL_R = 0.17
 BOWL = (0.55, 0.25, TABLE_Z + BOWL_R)
 BOWL_OPEN = 0.72                 # bowl opening height, fraction of BOWL_R
 WATER_TOP = 0.55                 # water surface, fraction of BOWL_R
 SOFA = (-1.05, 0.62)             # sofa centre; it faces -Y (the camera)
-SOFA_TOP = (-1.05, 0.98, 0.86)   # top of the sofa back
+SOFA_TOP = (-1.05, 0.98, 0.78)   # top of the sofa back
 WALL_Y = 1.4                     # back wall plane
 WINDOW_PLANE = WALL_Y
 WINDOW = (1.25, WALL_Y, 1.45)    # window centre
 WINDOW_W, WINDOW_H = 1.2, 1.3
 CEILING_Z = 2.9
-LAMP = (0.0, 1.05)
-LAMP_TOP = (0.0, 1.05, 1.72)
+LAMP = (0.3, 1.12)
+LAMP_TOP = (0.3, 1.12, 1.72)
 
 # cat
 LEG_LEN = 0.30
@@ -396,12 +397,12 @@ def room_set(scene, rng):
     # side table, bowl, water, gravel, plant
     tw = T.toon("TableWood", (0.5, 0.32, 0.18), rough=0.6, sheen=0.3)
     tx, ty = TABLE
-    table = T.limb("TableTop", 0.26, 0.26, 0.0, tw, loc=(tx, ty, TABLE_Z - 0.03),
+    table = T.limb("TableTop", TABLE_R, TABLE_R, 0.0, tw, loc=(tx, ty, TABLE_Z - 0.03),
                    axis="Z", outline=False, segs=40)
     table.scale = (1, 1, 0.11)
     T.limb("TableLeg", 0.035, 0.03, TABLE_Z - 0.04, tw, loc=(tx, ty, TABLE_Z - 0.03),
            axis="-Z", outline=False)
-    base = T.limb("TableFoot", 0.15, 0.15, 0.0, tw, loc=(tx, ty, 0.0), axis="Z",
+    base = T.limb("TableFoot", 0.18, 0.18, 0.0, tw, loc=(tx, ty, 0.0), axis="Z",
                   outline=False, segs=32)
     base.scale = (1, 1, 0.08)
     glass = see_through("BowlGlass", (0.85, 0.95, 1.0), 0.12, rough=0.02)
