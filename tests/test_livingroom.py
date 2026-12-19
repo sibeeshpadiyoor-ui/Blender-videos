@@ -6,7 +6,7 @@ from bvid import livingroom as L
 from test_arctic import world_bbox
 
 CAT = {"root", "body", "chest", "head", "muzzle", "jaw", "ears", "eyes",
-       "brows", "nose", "whiskers", "legs", "knees", "paws", "tail", "fur"}
+       "brows", "nose", "whiskers", "lids", "pupils", "mouth", "legs", "knees", "paws", "tail", "fur"}
 FISH = {"root", "body", "lips", "cheeks", "tail", "fins", "eyes"}
 
 

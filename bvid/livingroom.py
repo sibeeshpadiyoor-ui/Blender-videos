@@ -226,6 +226,7 @@ def cat(name="Pounce"):
     eyes = [T.eye(name + "Eye" + side, head, (0.075, 0.062 * s, 0.025), CAT_EYE_R,
                   toward=(0.8, 0.55 * s, 0.05))
             for side, s in (("L", -1), ("R", 1))]
+    lids, pupils = [], []
     for e in eyes:
         T.ellipsoid(e.name + "Iris", (CAT_EYE_R * 0.22, CAT_EYE_R * 0.66,
                                       CAT_EYE_R * 0.66), iris, e,
@@ -234,6 +235,26 @@ def cat(name="Pounce"):
             if c.name.startswith(e.name + "Pupil"):
                 c.scale = (1.0, 0.38, 1.0)
                 c.location.x = CAT_EYE_R * 0.84
+                pupils.append(c)
+        # upper eyelid in fur colour: a half shell over the eye.  Rotate it
+        # about the eye's sideways axis to open/close, about the look axis
+        # to tilt (angry: inner corner down; worried: inner corner up)
+        lid = T.pivot(e.name + "Lid", e)
+        lr = CAT_EYE_R * 1.13
+        _cap(e.name + "LidShell", lr, 0.0, lr, plain, lid, close_top=True)
+        lid.rotation_euler = (0, -0.6, 0)
+        lids.append(lid)
+    # a little cat mouth on the white muzzle: a line down from the nose
+    # and two strokes that curl up (smile) or droop (frown)
+    T.ellipsoid(name + "Philtrum", (0.004, 0.0035, 0.011), mouth_m, head,
+                loc=(0.1345, 0, -0.03), outline=False)
+    mouth = []
+    for s_ in (-1, 1):
+        mp = T.pivot(name + "MouthCorner" + ("L" if s_ < 0 else "R"), head,
+                     loc=(0.1335, 0, -0.04), rot=(0, 0, 0.45 * s_))
+        T.ellipsoid(name + "MouthLine", (0.006, 0.024, 0.0042), mouth_m, mp,
+                    loc=(0, 0.022 * s_, 0), outline=False)
+        mouth.append(mp)
     brows = []
     for side, s in (("L", -1), ("R", 1)):
         b = T.pivot(name + "Brow" + side, head, loc=(0.08, 0.062 * s, 0.062))
@@ -265,7 +286,8 @@ def cat(name="Pounce"):
         parent, loc = seg, (0.06, 0, 0)
     return dict(root=root, body=body, chest=chest, head=head, muzzle=muzzle,
                 jaw=jaw, ears=ears, eyes=eyes, brows=brows, nose=nose,
-                whiskers=whiskers, legs=legs, knees=knees, paws=paws, tail=tail,
+                whiskers=whiskers, lids=lids, pupils=pupils, mouth=mouth,
+                legs=legs, knees=knees, paws=paws, tail=tail,
                 fur=[torso, rump, waist])
 
 

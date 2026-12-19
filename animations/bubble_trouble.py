@@ -238,6 +238,74 @@ def eye_scale(t):
     return wide, squash
 
 
+# Facial expressions.  Each mood is (lid, tilt, mouth, pupil):
+#   lid    upper-lid rotation: -1.3 wide open, 0 half shut, +0.5 nearly shut
+#   tilt   + angry (inner corners down), - worried (inner corners up)
+#   mouth  + smile, - frown
+#   pupil  0 thin slit .. 1 big round (excited / hunting)
+MOODS = {
+    "neutral":    (-0.7, 0.0, 0.1, 0.45),
+    "sly":        (-0.1, 0.3, 0.8, 0.35),
+    "excited":    (-1.05, -0.1, 0.7, 1.0),
+    "shock":      (-1.35, -0.25, -0.4, 0.0),
+    "angry":      (-0.35, 0.6, -0.9, 0.15),
+    "sad":        (-0.5, -0.8, -0.8, 0.85),
+    "content":    (0.3, -0.15, 0.6, 0.5),
+    "determined": (-0.45, 0.5, 0.5, 1.0),
+    "grumpy":     (0.0, 0.4, -1.0, 0.3),
+    "panic":      (-1.25, -0.65, -0.7, 0.1),
+    "sheepish":   (-0.45, -0.45, 0.45, 0.7),
+}
+
+# (start, end, mood, fade): what Pounce feels, beat by beat
+FACE = [
+    (0.5, 2.9, "sly", 0.3),            # peeking over the sofa
+    (3.0, 4.75, "excited", 0.25),      # a fish!
+    (5.45, 5.95, "shock", 0.12),       # bubble pops on his paw
+    (5.95, 7.6, "angry", 0.2),         # glares at the camera
+    (8.0, 10.7, "sly", 0.3),           # the feather trick
+    (10.8, 11.5, "shock", 0.12),       # feather wrapped in a bubble
+    (11.6, 13.8, "sad", 0.3),          # watches it float away
+    (14.2, 15.9, "content", 0.3),      # a nice drink
+    (15.95, 16.7, "shock", 0.15),      # bubble up the nose
+    (17.4, 19.9, "sad", 0.3),          # soaked and fluffy
+    (20.0, 21.5, "grumpy", 0.3),       # the sulk
+    (22.2, 24.25, "determined", 0.3),  # crouch, wiggle
+    (24.25, 25.4, "shock", 0.15),      # a GIANT bubble
+    (25.5, 29.0, "panic", 0.3),        # caught!
+    (29.0, 32.8, "sad", 0.4),          # floating, resigned
+    (32.9, 36.5, "sheepish", 0.4),     # waved off by a fish
+]
+
+
+def face(t):
+    """(lid, tilt, mouth, pupil) at time t, blended between moods."""
+    acc, tot = [0.0] * 4, 0.0
+    for a, b, mood, fade in FACE:
+        w = during(t, a, b, fade)
+        if w > 0:
+            tot += w
+            for i, v in enumerate(MOODS[mood]):
+                acc[i] += w * v
+    n = MOODS["neutral"]
+    if tot < 1:
+        return tuple(acc[i] + (1 - tot) * n[i] for i in range(4))
+    return tuple(x / tot for x in acc)
+
+
+def pose_face(c, f, t):
+    lid, tilt, mouth, pupil = face(t)
+    for k, (ld, pu) in enumerate(zip(c["lids"], c["pupils"])):
+        sg = -1 if k == 0 else 1
+        key_obj(ld, f, rot=(tilt * sg, lid, 0))
+        sz = 0.8 + 0.45 * pupil
+        key_obj(pu, f, scale=(sz, (0.3 + 0.75 * pupil) * sz, sz))
+    for mp, sg in zip(c["mouth"], (-1, 1)):
+        sm_ = max(0.0, mouth)
+        key_obj(mp, f, loc=(0.1335 + 0.008 * sm_, 0, -0.04 - 0.005 * sm_),
+                rot=((0.45 if mouth > 0 else 0.6) * mouth * sg, 0, (0.45 - 0.15 * sm_) * sg))
+
+
 def ear_back(t):
     return during(t, 5.45, 6.6, 0.3) + 0.8 * during(t, T_SNEEZE + 0.1, 21.4, 0.3) \
         + 0.6 * crouch(t) + 0.5 * during(t, T_CATCH, T_POP, 0.3)
@@ -312,9 +380,12 @@ def pose_cat(c, f, t):
         key_obj(ey, f, scale=(wide, wide, wide * squash))
     cross = during(t, 20.0, 21.4, 0.3) + crouch(t)
     lift = 0.012 * (during(t, T_WRAP, 11.6, 0.1) + during(t, T_BLOW, T_CATCH + 0.8, 0.12))
+    lid, tilt, _, _ = face(t)
+    up = 0.01 * max(0.0, -lid - 0.7) - 0.008 * max(0.0, tilt)
     for br, sg in zip(c["brows"], (-1, 1)):
-        key_obj(br, f, loc=(0.08, 0.062 * sg, 0.062 + lift - 0.008 * cross),
-                rot=(-0.5 * cross * sg, 0, 0))
+        key_obj(br, f, loc=(0.08, 0.062 * sg, 0.062 + lift + up - 0.006 * cross),
+                rot=(0.7 * tilt * sg, 0, 0))
+    pose_face(c, f, t)
     eb = ear_back(t)
     for e, sg in zip(c["ears"], (-1, 1)):
         key_obj(e, f, rot=((0.3 + 0.9 * eb) * sg, 0.5 * eb, 0))

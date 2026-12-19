@@ -69,6 +69,21 @@ def test_spine_bends(ep):
     assert seen > 0.2
 
 
+def test_face_acts(ep):
+    """Pounce's face shows the story: smug, shocked, cross, sad, determined."""
+    A = ep["A"]
+    lid, tilt, mouth, pupil = A.face(9.0)          # the feather trick: smug
+    assert lid > -0.3 and mouth > 0.5
+    lid, tilt, mouth, pupil = A.face(5.6)          # paw bubble pops: shock
+    assert lid < -1.1 and pupil < 0.2
+    lid, tilt, mouth, pupil = A.face(6.8)          # glare: angry
+    assert tilt > 0.4 and mouth < -0.5
+    lid, tilt, mouth, pupil = A.face(12.5)         # feather floats off: sad
+    assert tilt < -0.5 and mouth < -0.5
+    lid, tilt, mouth, pupil = A.face(23.5)         # crouch: hunting
+    assert pupil > 0.9 and tilt > 0.3
+
+
 def test_fish_in_bowl(ep):
     from bvid import livingroom as L
     R = ep["R"]
@@ -125,6 +140,10 @@ def test_no_pose_pops(ep):
         ("jaw", c["jaw"], lambda o: o.rotation_euler.y, 0.25),
         ("ear", c["ears"][0], lambda o: o.rotation_euler.x, 0.3),
         ("eye", c["eyes"][0], lambda o: o.scale.x, 0.25),
+        ("lid", c["lids"][0], lambda o: o.rotation_euler.y, 0.45),
+        ("lid tilt", c["lids"][0], lambda o: o.rotation_euler.x, 0.3),
+        ("mouth", c["mouth"][0], lambda o: o.rotation_euler.x, 0.3),
+        ("pupil", c["pupils"][0], lambda o: o.scale.y, 0.25),
         ("fin", fi["fins"][0], lambda o: o.rotation_euler.x, 0.6),
     ]
     prev = {}
