@@ -252,6 +252,36 @@ Copy the block for each platform. On YouTube Shorts, the title is what shows on 
 
 ---
 
+## Episode 7: Bubble Trouble
+
+### YouTube Shorts
+**Title:**
+> The goldfish ALWAYS wins 🐟🫧😂 #shorts
+
+**Description:**
+> Pounce the cat has ONE goal: catch the goldfish. 🐱
+> Paw dip, feather toy, a sneaky sip… but Bloop has a secret weapon: BUBBLES. 🫧
+>
+> 🎬 Wondoodle: Bubble Trouble
+> Subscribe to Wondoodle for more funny 3D animated shorts!
+>
+> #shorts #animation #3danimation #funny #cartoon #cat #goldfish #cute #wondoodle
+
+**Pinned comment:**
+> Where do you think Pounce landed? 🫧🐱 Wrong answers only 👇
+
+### Instagram Reels / Facebook
+> Never mess with a goldfish who can blow bubbles 🫧🐟
+> One curious cat, one cheeky fish, and a very long float home. 😂
+>
+> 🎬 Wondoodle: "Bubble Trouble"
+> Tag the friend who'd lose to a goldfish 👇
+> Follow @wondoodle for more!
+>
+> #animation #3danimation #blender #funny #cartoon #reels #cat #goldfish #cute #wondoodle
+
+---
+
 ## Channel intro (3 s, Play Buddy)
 
 Post this first, as the channel's hello. It works as a YouTube Short, an Instagram Reel and the YouTube channel trailer.
