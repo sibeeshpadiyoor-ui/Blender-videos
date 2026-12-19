@@ -490,10 +490,10 @@ def feather_toy(scene, fps, cat, R, rng):
     feather = T.pivot("FeatherToy")
     for k, (m, rot) in enumerate(((pink, (0.3, 0.2, 0)), (teal, (-0.3, -0.2, 0.4)),
                                   (pink, (0.0, -0.35, -0.5)))):
-        T.ellipsoid("FeatherVane", (0.012, 0.006, 0.05), m, feather,
-                    loc=(0, 0, 0.035), rot=rot, outline=False)
+        T.ellipsoid("FeatherVane", (0.016, 0.008, 0.065), m, feather,
+                    loc=(0, 0, 0.045), rot=rot, outline=False)
     string = T.pivot("String")
-    T.limb("StringMesh", 0.0018, 0.0018, 1.0, string_m, string, axis="-Z", outline=False)
+    T.limb("StringMesh", 0.003, 0.003, 1.0, string_m, string, axis="-Z", outline=False)
     SL = 0.2
     wrap_f = F(T_WRAP, fps)
     fb = small_bubble_path = None  # noqa: F841
@@ -503,7 +503,7 @@ def feather_toy(scene, fps, cat, R, rng):
         f0 = F(T_WRAP + 0.35, fps)
         p0 = tips[f0] + V((0, 0, -SL))
         u = max(0.0, (t - (T_WRAP + 0.35)) / 2.6)
-        return p0 + V((-0.45 * sm(u), -0.1 * sm(u), 1.2 * sm(u) + 0.25 * u * u))
+        return p0 + V((-0.35 * sm(u), -0.35 * sm(u), 0.9 * sm(u) + 0.2 * u * u))
 
     for f in frames:
         t = (f - 1) / fps
@@ -525,9 +525,9 @@ def feather_toy(scene, fps, cat, R, rng):
     for f in range(fa, fb2 + 1):
         t = (f - 1) / fps
         g = sm((t - T_WRAP) / 0.35)
-        c = tips[min(f, F(T_WRAP + 0.35, fps))] + V((0, 0, -SL + 0.03)) if t < T_WRAP + 0.35 \
-            else fpath(t) + V((0, 0, 0.03))
-        key_obj(o, f, loc=tuple(c), scale=(0.075 * g,) * 3)
+        c = tips[min(f, F(T_WRAP + 0.35, fps))] + V((0, 0, -SL + 0.045)) if t < T_WRAP + 0.35 \
+            else fpath(t) + V((0, 0, 0.045))
+        key_obj(o, f, loc=tuple(c), scale=(0.1 * g,) * 3)
     hide(o, fb2 + 1)
     # the dropped stick: falls from his mouth to the floor
     drop = T.pivot("StickDropped")
@@ -600,8 +600,8 @@ def shoot(scene, fps, cam, R):
 
     table = ((0.42, -0.95, 0.62), (0.3, 0.25, 0.45))
     shots = [
-        (0.0, push((0.15, -2.5, 0.95), (-0.25, -1.9, 0.9), (-0.45, 0.7, 0.62),
-                   (-0.8, 0.9, 0.7), 0, 2.8), 28),
+        (0.0, push((0.1, -2.4, 0.95), (-0.75, -1.25, 0.8), (-0.5, 0.7, 0.6),
+                   (-1.25, 1.0, 0.68), 0, 2.8), 30),
         (T_TRY1, still((0.25, -1.9, 0.8), (-0.05, 0.55, 0.42)), 26),
         (4.4, still(*table), 30),
         (6.85, still((0.1, -1.7, 0.75), (-0.35, 0.3, 0.45)), 26),
