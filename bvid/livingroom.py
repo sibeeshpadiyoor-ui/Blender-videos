@@ -36,9 +36,10 @@ SHOULDER_X = 0.29
 CAT_HEAD = (0.11, 0.12, 0.1)     # skull radii
 CAT_EYE_R = 0.03
 
-GINGER = (0.95, 0.55, 0.2)
-TABBY = (0.6, 0.28, 0.08)
-CREAM = (1.0, 0.93, 0.8)
+CHARCOAL = (0.13, 0.13, 0.16)
+SOOT = (0.07, 0.07, 0.09)
+CREAM = (0.97, 0.96, 0.93)
+CAT_GREEN = (0.45, 0.8, 0.25)
 PINK = (0.95, 0.55, 0.6)
 GOLD = (1.0, 0.5, 0.08)
 GOLD_LIGHT = (1.0, 0.75, 0.3)
@@ -106,15 +107,17 @@ def _cap(name, r, z0, z1, mat, parent=None, loc=(0, 0, 0), segs=40, rings=20,
 # ---------------------------------------------------------------------- cat
 
 def cat(name="Pounce"):
-    """An orange tabby on four legs, built like the Episode 1 animals:
-    smooth shapes, tabby stripes painted into the fur, modest eyes."""
-    fur_x = T.toon(name + "FurX", GINGER, stripes=(TABBY, 5.0, "X", 0.28))
-    fur_z = T.toon(name + "FurZ", GINGER, stripes=(TABBY, 6.0, "Z", 0.25))
-    fur_t = T.toon(name + "FurTail", GINGER, stripes=(TABBY, 7.0, "X", 0.35))
-    plain = T.toon(name + "Fur", GINGER)
+    """A charcoal-and-white tuxedo cat on four legs, built like the Episode 1
+    animals: smooth shapes, no stripes (so he can't pass for Episode 6's
+    tiger), tall pointed ears, a thin tail and green slit-pupil eyes."""
+    fur_x = T.toon(name + "FurX", CHARCOAL, rough=0.7, sheen=0.35)
+    fur_z = fur_x
+    fur_t = fur_x
+    plain = fur_x
     cream = T.toon(name + "Cream", CREAM)
-    dark = T.toon(name + "Dark", TABBY, rough=1.0, sheen=0.1)
+    dark = T.toon(name + "Dark", SOOT, rough=1.0, sheen=0.1)
     pink = T.toon(name + "Pink", PINK)
+    iris = T.glossy(name + "Iris", CAT_GREEN, 0.2)
     mouth_m = T.toon(name + "MouthIn", (0.42, 0.1, 0.12))
     tongue = T.toon(name + "Tongue", (1.0, 0.5, 0.55))
     whisk = T.toon(name + "Whisker", (0.98, 0.96, 0.9))
@@ -122,11 +125,11 @@ def cat(name="Pounce"):
     root = T.pivot(name)
     body = T.pivot(name + "Body", root, loc=HIPS)
     chest = T.pivot(name + "Chest", body, loc=(0.14, 0, 0.03))
-    torso = T.ellipsoid(name + "Torso", (0.23, 0.12, 0.12), fur_x, chest)
+    torso = T.ellipsoid(name + "Torso", (0.23, 0.11, 0.115), fur_x, chest)
     T.ellipsoid(name + "Belly", (0.17, 0.085, 0.07), cream, chest,
                 loc=(0.02, 0, -0.065), outline=False)
-    T.ellipsoid(name + "Bib", (0.07, 0.085, 0.095), cream, chest,
-                loc=(0.17, 0, -0.01), outline=False)
+    T.ellipsoid(name + "Bib", (0.08, 0.09, 0.11), cream, chest,
+                loc=(0.17, 0, 0.0), outline=False)
     rump = T.ellipsoid(name + "Rump", (0.11, 0.115, 0.11), fur_x, body,
                        loc=(0.0, 0, 0.02))
 
@@ -134,7 +137,9 @@ def cat(name="Pounce"):
     for key, x, y in (("FL", SHOULDER_X, -0.065), ("FR", SHOULDER_X, 0.065),
                       ("BL", 0.0, -0.07), ("BR", 0.0, 0.07)):
         lg = T.pivot(name + "Leg" + key, body, loc=(x, y, -0.02))
-        T.limb(name + "LegFur" + key, 0.042, 0.035, LEG_LEN - 0.06, fur_z, lg)
+        T.limb(name + "LegFur" + key, 0.04, 0.032, LEG_LEN - 0.06, fur_z, lg)
+        T.limb(name + "Sock" + key, 0.034, 0.033, 0.07, cream, lg,
+               loc=(0.0, 0, -LEG_LEN + 0.09), outline=False)
         p = T.ellipsoid(name + "Paw" + key, (0.045, 0.036, 0.025), cream, lg,
                         loc=(0.015, 0, -LEG_LEN + 0.025))
         legs.append(lg)
@@ -144,15 +149,8 @@ def cat(name="Pounce"):
                 loc=(0.35, 0, 0.1), rot=(0, -0.5, 0))
     head = T.pivot(name + "Head", body, loc=(0.4, 0, 0.21))
     T.ellipsoid(name + "Skull", CAT_HEAD, plain, head)
-    for k, (y, ln) in enumerate(((0.0, 0.04), (-0.03, 0.032), (0.03, 0.032))):
-        T.ellipsoid(name + "Mark", (0.009, 0.007, ln), dark, head,
-                    loc=(0.075, y, 0.06 + 0.004 * (k == 0)), rot=(0, -0.7, 0),
-                    outline=False)
-    for s in (-1, 1):
-        for k in (0, 1):
-            T.ellipsoid(name + "CheekMark", (0.03, 0.007, 0.007), dark, head,
-                        loc=(0.0, 0.112 * s, -0.005 - 0.03 * k),
-                        rot=(0.2 * s, 0, 0.2 * s), outline=False)
+    T.ellipsoid(name + "Blaze", (0.03, 0.022, 0.05), cream, head,
+                loc=(0.085, 0, 0.02), rot=(0, -0.5, 0), outline=False)
     muzzle = T.ellipsoid(name + "Muzzle", (0.05, 0.07, 0.04), cream, head,
                          loc=(0.085, 0, -0.035))
     nose = T.ellipsoid(name + "Nose", (0.016, 0.022, 0.012), pink, head,
@@ -173,6 +171,14 @@ def cat(name="Pounce"):
     eyes = [T.eye(name + "Eye" + side, head, (0.075, 0.062 * s, 0.025), CAT_EYE_R,
                   toward=(0.8, 0.55 * s, 0.05))
             for side, s in (("L", -1), ("R", 1))]
+    for e in eyes:
+        T.ellipsoid(e.name + "Iris", (CAT_EYE_R * 0.22, CAT_EYE_R * 0.66,
+                                      CAT_EYE_R * 0.66), iris, e,
+                    loc=(CAT_EYE_R * 0.78, 0, 0), outline=False)
+        for c in e.children:
+            if c.name.startswith(e.name + "Pupil"):
+                c.scale = (1.0, 0.38, 1.0)
+                c.location.x = CAT_EYE_R * 0.84
     brows = []
     for side, s in (("L", -1), ("R", 1)):
         b = T.pivot(name + "Brow" + side, head, loc=(0.08, 0.062 * s, 0.062))
@@ -183,17 +189,17 @@ def cat(name="Pounce"):
     for side, s in (("L", -1), ("R", 1)):
         e = T.pivot(name + "Ear" + side, head, loc=(-0.01, 0.065 * s, 0.07),
                     rot=(0.3 * s, 0, 0))
-        o = T.solid(name + "Ear", [(0.042, 0.0), (0.03, 0.04), (0.0, 0.085)],
+        o = T.solid(name + "Ear", [(0.046, 0.0), (0.03, 0.055), (0.0, 0.115)],
                     plain, e, segs=16)
         o.scale = (0.45, 1, 1)
-        i = T.solid(name + "EarIn", [(0.026, 0.0), (0.0, 0.06)], pink, e,
+        i = T.solid(name + "EarIn", [(0.03, 0.0), (0.0, 0.085)], pink, e,
                     loc=(0.014, 0, 0.008), segs=16, outline=False)
         i.scale = (0.3, 1, 1)
         ears.append(e)
 
     tail = []
     parent, loc = body, (-0.1, 0, 0.04)
-    radii = (0.03, 0.028, 0.026, 0.024, 0.022, 0.02)
+    radii = (0.02, 0.018, 0.017, 0.016, 0.015, 0.016)
     for k, r in enumerate(radii):
         seg = T.pivot(name + f"Tail{k}", parent, loc=loc,
                       rot=(0, -0.5, math.pi) if k == 0 else (0, -0.22, 0))
