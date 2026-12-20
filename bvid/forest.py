@@ -20,7 +20,7 @@ HOLLOW = (0.0, -TRUNK_R + 0.12, 1.45)      # owl's feet in the hollow
 HOLLOW_SIZE = (0.2, 0.3)                  # half width, half height of the opening
 BRANCH_Z = HOLLOW[2]                      # branch top height
 BRANCH_X = (TRUNK_R - 0.05, 1.75)         # branch from the trunk side to its tip
-BRANCH_R = (0.085, 0.045)                 # branch radius at root and tip
+BRANCH_R = (0.07, 0.07)                   # even thickness, so its top is flat at BRANCH_Z
 _A = math.radians(85)                     # where Rat-a-tat clings: on the +X side, seen in profile
 RAT_CLING = (TRUNK_R * math.sin(_A), -TRUNK_R * math.cos(_A), HOLLOW[2] + 0.62)
 
