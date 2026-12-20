@@ -22,7 +22,7 @@ BRANCH_Z = HOLLOW[2]                      # branch top height
 BRANCH_X = (TRUNK_R - 0.05, 1.75)         # branch from the trunk side to its tip
 BRANCH_R = (0.07, 0.07)                   # even thickness, so its top is flat at BRANCH_Z
 _A = math.radians(85)                     # where Rat-a-tat clings: on the +X side, seen in profile
-RAT_CLING = (TRUNK_R * math.sin(_A), -TRUNK_R * math.cos(_A), HOLLOW[2] + 0.62)
+RAT_CLING = (TRUNK_R * math.sin(_A), -TRUNK_R * math.cos(_A), HOLLOW[2] + 0.45)
 
 # ------------------------------------------------------------------ the birds
 OWL_EYE_R = 0.05

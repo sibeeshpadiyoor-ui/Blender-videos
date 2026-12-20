@@ -49,9 +49,9 @@ NECK_REST = -0.75
 NECK_STRIKE = 0.27        # beak tip just meets the bark at NECK_REST + NECK_STRIKE
 
 HOLLOW = V(F.HOLLOW)
-HOP_END = V((0.8, -0.06, F.BRANCH_Z))
-OWL_BRANCH = V((1.35, -0.06, F.BRANCH_Z))
-RAT_BRANCH = V((1.62, -0.06, F.BRANCH_Z))
+HOP_END = V((0.72, -0.06, F.BRANCH_Z))
+OWL_BRANCH = V((1.2, -0.06, F.BRANCH_Z))
+RAT_BRANCH = V((1.66, -0.04, F.BRANCH_Z))
 RAT_IN = V((2.4, -0.9, 2.9))
 FACE_CAM = -math.pi / 2   # owl root yaw that faces the camera (-Y)
 
@@ -64,9 +64,9 @@ def cling_at(z, ang=None):
 RAT_CLING = V(F.RAT_CLING)
 RAT_CLING2 = cling_at(F.RAT_CLING[2] - 0.1)
 Q_CLING = Euler((0, 0, math.atan2(F.RAT_CLING[1], F.RAT_CLING[0]) + math.pi)).to_quaternion()
-Q_BRANCH = Euler((0, math.pi / 2, math.pi)).to_quaternion()     # lying along the branch, head to the owl
+Q_BRANCH = Euler((0, -0.5, math.pi)).to_quaternion()     # perched upright, leaning in at the owl
 
-OWL_BLINKS = [5.95, 7.3, 12.6, 14.6, 17.9, 24.7]
+OWL_BLINKS = [6.4, 7.3, 12.6, 14.6, 17.9, 24.7]
 RAT_BLINKS = [6.8, 9.7, 14.2, 19.6, 25.5]
 RAT_TWITCH = [31.8, 32.6, 33.1, 33.9, 34.4, 35.1, 35.6]
 
@@ -85,18 +85,18 @@ def bez(a, b, c, u):
 
 
 # ------------------------------------------------------------------ faces
-#            lid (rot X; 1.5 shut, -0.35 wide), tilt, beak, pupil
+#            lid (rot X; 1.75 shut, 0 half, -1.35 wide), tilt, beak, pupil
 OWL_MOODS = {
-    "neutral": (0.3, 0.0, 0.0, 0.5),
-    "sleepy": (0.8, 0.0, 0.0, 0.5),
-    "asleep": (1.5, -0.15, 0.0, 0.5),
-    "shock": (-0.35, -0.1, 0.25, 0.1),
-    "annoyed": (0.6, 0.3, 0.0, 0.35),
-    "hopeful": (0.5, -0.2, 0.0, 0.7),
-    "squeeze": (1.5, 0.3, 0.0, 0.5),
-    "furious": (0.1, 0.5, 0.15, 0.2),
-    "defeated": (0.8, -0.45, 0.0, 0.6),
-    "blissful": (1.5, -0.25, 0.05, 0.5),
+    "neutral": (-0.6, 0.0, 0.0, 0.5),
+    "sleepy": (0.2, 0.0, 0.0, 0.5),
+    "asleep": (1.75, -0.15, 0.0, 0.5),
+    "shock": (-1.35, -0.1, 0.25, 0.1),
+    "annoyed": (0.0, 0.3, 0.0, 0.35),
+    "hopeful": (-0.8, -0.2, 0.0, 0.7),
+    "squeeze": (1.75, 0.3, 0.0, 0.5),
+    "furious": (-0.5, 0.5, 0.15, 0.2),
+    "defeated": (0.25, -0.45, 0.0, 0.6),
+    "blissful": (1.75, -0.25, 0.05, 0.5),
 }
 FACE_OWL = [
     (0.0, 1.0, "sleepy", 0.3),
@@ -155,8 +155,10 @@ def rat_face(t):
     return _blend(t, FACE_RAT, RAT_MOODS, 1)[0]
 
 
-def blink_k(t, times, dur=0.3):
-    return (1 - W.blink(t, times, dur)) / 0.94
+def blink_k(t, times, dur=0.5):
+    """0 open .. 1 shut, a soft cosine dip around each blink time."""
+    h = dur / 2
+    return max([0.5 + 0.5 * math.cos(math.pi * (t - b) / h) for b in times if abs(t - b) < h] or [0.0])
 
 
 # ------------------------------------------------------------------ the owl
@@ -198,7 +200,7 @@ def owl_scale(t):
 def owl_wing(t):
     """Wing lift (rad, + = out and up)."""
     w = 0.35 * bump(t, 1.2, 0.3, 0.5)                        # yawn stretch
-    w += 2.5 * seq(t, [(8.0, 0.0), (8.5, 1.0), (T_MUFF_OFF, 1.0), (T_MUFF_OFF + 0.5, 0.0)])
+    w += 2.2 * seq(t, [(8.0, 0.0), (8.5, 1.0), (T_MUFF_OFF, 1.0), (T_MUFF_OFF + 0.5, 0.0)])
     hop = during(t, T_MOVE[0] - 0.1, T_MOVE[0] + HOP_S, 0.3)
     w += hop * (0.9 + 0.6 * math.sin(TAU * 2.2 * (t - T_MOVE[0])))
     w += 0.15 * waddling(t) * (1 + math.sin(TAU * 2.5 * t))
@@ -257,11 +259,11 @@ def pose_owl(o, f, t):
 
     lid, tilt, beak_m, pupil = owl_face(t)
     k = blink_k(t, OWL_BLINKS)
-    lid_a = lid + (1.55 - lid) * k
+    lid_a = lid + (1.75 - lid) * k
     for i, (ld, br, pu) in enumerate(zip(o["lids"], o["brows"], o["pupils"])):
         sg = -1 if i == 0 else 1
         key_obj(ld, f, rot=(lid_a, tilt * sg, 0))
-        bz = F.OWL_EYE_R * 1.05 - 0.012 * (lid - 0.3)
+        bz = F.OWL_EYE_R * 1.05 - 0.008 * (lid + 0.6)
         e = ld.parent.location
         key_obj(br, f, loc=(e.x, e.y + 0.005, e.z + bz), rot=(0, 0.6 * tilt * sg, 0))
         sz = 0.6 + 0.7 * pupil
@@ -329,7 +331,7 @@ def pose_rat(r, f, t):
     for wp, sg in zip(r["wings"], (-1, 1)):
         key_obj(wp, f, rot=(sg * w, 0, 0))
     lid = rat_face(t)
-    lid_a = lid + (0.5 - lid) * blink_k(t, RAT_BLINKS, 0.25)
+    lid_a = lid + (0.5 - lid) * blink_k(t, RAT_BLINKS, 0.3)
     for tw in RAT_TWITCH:
         lid_a += 0.35 * bump(t, tw, 0.05, 0.12)
     for ld in r["lids"]:
@@ -410,8 +412,9 @@ def earmuffs(o, fps):
     """Two big leaves held over his ears; returned so they can fly off."""
     out = []
     for i, wp in enumerate(o["wings"]):
-        piv = F.pivot(f"MuffHold{i}", wp, (0, -0.02, -0.21), rot=(0, math.pi / 2, 0))
-        lf = F.leaf(f"Earmuff{i}", 0.17, piv)
+        sg = -1 if i == 0 else 1          # pressed flat over the ear, held there by the wing
+        piv = F.pivot(f"MuffHold{i}", o["head"], (sg * 0.17, -0.02, -0.03), rot=(0, -math.pi / 2, -sg * 0.9))
+        lf = F.leaf(f"Earmuff{i}", 0.28, piv)
         f0, f1 = F_(7.95, fps), F_(8.15, fps)
         hide(lf, f0 - 1)
         for f in range(f0, f1 + 1):
@@ -428,7 +431,7 @@ def earmuffs(o, fps):
 
 def fly_off(mats, fps, rng):
     for i, mw in enumerate(mats):
-        o = F.leaf(f"MuffAway{i}", 0.17)
+        o = F.leaf(f"MuffAway{i}", 0.28)
         q0 = mw.to_quaternion()
         p0 = mw.translation.copy()
         v = V(((-1 if i == 0 else 1) * rng.uniform(0.5, 0.8), rng.uniform(-0.5, -0.2), rng.uniform(1.0, 1.4)))
@@ -455,22 +458,22 @@ def shoot(scene, fps, cam):
     hz = F.HOLLOW[2]
     owl_face_hollow = (0.0, F.HOLLOW[1], hz + 0.33)
     shots = [
-        (0.0, push((0.25, -2.3, hz + 0.35), (0.12, -1.7, hz + 0.33), (0.05, F.HOLLOW[1], hz + 0.27),
-                   owl_face_hollow, 0.0, 4.0), 40),
-        (T_FLY_IN[1] - 0.6, still((0.7, -2.6, hz + 0.6), (0.25, -0.2, hz + 0.45)), 30),
+        (0.0, push((0.2, -1.6, hz + 0.25), (0.1, -1.2, hz + 0.23), (0.03, F.HOLLOW[1], hz + 0.17),
+                   (0.0, F.HOLLOW[1], hz + 0.21), 0.0, 3.4), 40),
+        (T_FLY_IN[1] - 0.6, still((0.7, -2.0, hz + 0.5), (0.3, -0.2, hz + 0.35)), 32),
         (4.45, still((0.05, -1.25, hz + 0.36), owl_face_hollow), 55),
-        (5.8, still((0.55, -2.3, hz + 0.55), (0.2, -0.25, hz + 0.42)), 34),
-        (8.0, still((0.3, -1.7, hz + 0.4), (0.1, F.HOLLOW[1], hz + 0.33)), 36),
-        (12.05, still((0.05, -1.25, hz + 0.36), owl_face_hollow), 55),
-        (T_MOVE[0], still((1.7, -2.5, hz + 0.55), (0.85, -0.1, hz + 0.3)), 30),
-        (T_HOP[1] + 0.1, still((1.45, -1.55, hz + 0.32), (1.47, -0.06, hz + 0.26)), 40),
-        (17.4, still((1.3, -1.05, hz + 0.36), (1.37, -0.08, hz + 0.33)), 50),
-        (T_PUFF[0], still((1.25, -1.35, hz - 0.05), (1.4, -0.06, hz + 0.38)), 30),
-        (22.4, still((1.5, -1.6, hz + 0.35), (1.5, -0.06, hz + 0.26)), 38),
-        (T_SLEEP, still((0.9, -4.4, hz + 0.9), (0.75, -0.1, hz + 0.55)), 26),
-        (31.3, still((1.05, -0.75, RAT_CLING2.z + 0.05), RAT_CLING2 + V((0.05, 0, 0.06))), 62),
-        (33.4, push((1.05, -0.75, RAT_CLING2.z + 0.05), (1.2, -2.3, hz + 0.6),
-                    RAT_CLING2 + V((0.05, 0, 0.06)), (0.9, -0.06, hz + 0.32), 33.4, 35.6), 34),
+        (5.8, still((0.6, -1.7, hz + 0.35), (0.2, -0.25, hz + 0.27)), 34),
+        (8.0, still((0.15, -1.35, hz + 0.25), (0.03, F.HOLLOW[1], hz + 0.2)), 40),
+        (12.05, still((0.08, -1.4, hz + 0.15), (0.06, -0.3, hz + 0.3)), 40),
+        (T_MOVE[0], still((1.5, -2.0, hz + 0.35), (0.85, -0.1, hz + 0.25)), 32),
+        (T_HOP[1] + 0.1, still((1.45, -1.65, hz + 0.3), (1.43, -0.06, hz + 0.2)), 35),
+        (17.4, still((1.55, -0.95, hz + 0.35), (1.25, -0.08, hz + 0.3)), 45),
+        (T_PUFF[0], still((1.5, -1.45, hz - 0.12), (1.43, -0.06, hz + 0.3)), 28),
+        (22.4, still((1.45, -1.65, hz + 0.3), (1.43, -0.06, hz + 0.2)), 35),
+        (T_SLEEP, still((0.95, -2.7, hz + 0.5), (0.8, -0.1, hz + 0.42)), 30),
+        (31.3, still((0.58, -0.72, RAT_CLING2.z + 0.06), RAT_CLING2 + V((0.04, 0, 0.07))), 60),
+        (33.4, push((0.58, -0.72, RAT_CLING2.z + 0.06), (0.95, -2.3, hz + 0.45),
+                    RAT_CLING2 + V((0.04, 0, 0.07)), (0.85, -0.06, hz + 0.3), 33.4, 35.6), 32),
     ]
     events = [(sn, 0.02) for sn in T_SNORES] + [(T_HOOO, 0.008), (4.45, 0.004)]
     cam.data.dof.use_dof = True
