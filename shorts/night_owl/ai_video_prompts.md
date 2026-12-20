@@ -23,6 +23,13 @@ Works with Google Veo, Kling, Runway, Sora, Hailuo and similar tools.
 
 ## Step 1: Character pictures
 
+**Done (approved 2026-12-20).** Both pictures were made from the prompts
+below and are saved in Canva at 1536×2720:
+- Hoot: https://www.canva.com/M/MAHeQKs0u7I (Canva media id `MAHeQKs0u7I`)
+- Rat-a-tat: https://www.canva.com/M/MAHeQHIjcHA (Canva media id `MAHeQHIjcHA`)
+
+Use these two as the start or reference images in every shot.
+
 **Hoot (the owl)**
 ```
 A cute round fluffy brown owl character named Hoot, high-end 3D animated feature film style. Soft, detailed feathers: warm brown on the back and wings, a cream speckled belly, a pale cream heart-shaped face disc. Big expressive amber eyes with heavy, sleepy eyelids, small fluffy ear tufts, a small pale hooked beak, tiny yellow feet. Chubby egg-shaped body. He sits on a mossy oak branch in a sunlit forest at golden hour, soft warm light, gentle depth of field, cinematic. Vertical 9:16. No text.
