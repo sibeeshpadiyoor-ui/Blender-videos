@@ -282,6 +282,37 @@ Copy the block for each platform. On YouTube Shorts, the title is what shows on 
 
 ---
 
+## Episode 8: Night Owl
+
+### YouTube Shorts
+**Title:**
+> When your neighbour won't stop drilling 🦉🪵😴 #shorts
+
+**Description:**
+> Hoot the owl works nights. He just wants to SLEEP. 😴
+> Leaf earmuffs, moving out, one giant HOOO!… but Rat-a-tat the woodpecker keeps drumming. 🥁
+> Then Hoot starts snoring. 😂
+>
+> 🎬 Wondoodle: Night Owl
+> Subscribe to Wondoodle for more funny 3D animated shorts!
+>
+> #shorts #animation #3danimation #funny #cartoon #owl #woodpecker #cute #wondoodle
+
+**Pinned comment:**
+> Team Hoot 🦉 or Team Rat-a-tat 🪵? 👇
+
+### Instagram Reels / Facebook
+> Payback, but make it a snore 😴🦉
+> One sleepy owl, one very noisy neighbour, and a tree that can't take it any more. 😂
+>
+> 🎬 Wondoodle: "Night Owl"
+> Tag the friend who snores like this 👇
+> Follow @wondoodle for more!
+>
+> #animation #3danimation #blender #funny #cartoon #reels #owl #woodpecker #cute #wondoodle
+
+---
+
 ## Channel intro (3 s, Play Buddy)
 
 Post this first, as the channel's hello. It works as a YouTube Short, an Instagram Reel and the YouTube channel trailer.
