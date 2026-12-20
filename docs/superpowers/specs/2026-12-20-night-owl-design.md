@@ -46,12 +46,19 @@ Cast: **Hoot**, a round, fluffy brown owl who works nights, and
 - Looking like any existing film's owl or woodpecker.
 
 ## Approaches
-0. **AI video clips** (picked by the user on 2026-12-20, after seeing a
-   feathered Blender test picture next to an AI-made reference video).
-   The user generates the shots in an AI video app from
-   `shorts/night_owl/ai_video_prompts.md`; here we join and trim the
-   clips, add our own music and effects, the watermark, thumbnail and
-   captions. No Blender for the visuals; the plan below is superseded.
+0. **Feathered film style in Blender** (picked by the user on 2026-12-20:
+   "Use blender free style", after trying AI video and stopping before any
+   generation). The look follows the user's reference video and the
+   approved Canva character pictures (Hoot: round brown owl, cream speckled
+   belly, pale heart-shaped face disc, big amber eyes with heavy lids,
+   small ear tufts; Rat-a-tat: red cap, white face and belly, black back
+   with white bars, long grey beak, stiff tail). Real strand feathers
+   (particle hair), Cycles, warm golden-hour light, depth of field, a
+   textured mossy oak. Measured in a test: about 68 s per 540x960 frame
+   at 32 samples, so the full render takes roughly 16–20 hours.
+   This replaces the smooth painted Episode 1 look below.
+   (Tried and dropped: AI video clips from
+   `shorts/night_owl/ai_video_prompts.md`.)
 1. **New cast-and-set module plus episode file, Episode 1 style**. `bvid/forest.py` holds Hoot, Rat-a-tat and the oak;
    `animations/night_owl.py` holds the story. It reuses the Episode 7
    tricks: metaball soft skin, a mood table for the face, fast lights.
