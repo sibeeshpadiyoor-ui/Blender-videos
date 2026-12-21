@@ -23,8 +23,8 @@ LEG_Y = 0.07
 UPPER, LOWER = 0.18, 0.18    # leg segments: shoulder/hip to elbow/hock, then to the sole
 NECK = (0.31, 0.0, 0.52)     # head pivot in the body
 HEAD_HALF = 0.12             # half width of the head
-EYE_R = 0.03
-EYE_C = (0.098, 0.05, 0.068)    # eye centre in the head (y mirrored)
+EYE_R = 0.034
+EYE_C = (0.09, 0.052, 0.072)    # eye centre in the head (y mirrored)
 
 TAN, TAN_T = (0.22, 0.1, 0.025), (0.58, 0.32, 0.09)
 MANE, MANE_T = (0.3, 0.13, 0.035), (0.07, 0.028, 0.008)   # dark-tipped, browner
@@ -69,8 +69,10 @@ def lion(name="Leo"):
         spine = _ramp(p.z, 0.46, 0.5) * (1 - belly)
         return {"coat": max(0.0, 1 - belly - spine), "belly": belly, "spine": spine}
     _groups(torso, torso_w)
-    fur(torso, "LionCoat", "coat", 9000, 0.011, coat, down=-0.85, normal=0.3, kids=10, thick=0.0009)
-    fur(torso, "LionSpine", "spine", 2500, 0.011, back, down=-0.85, normal=0.3, kids=10, thick=0.0009)
+    fur(torso, "LionCoat", "coat", 14000, 0.016, coat, down=-0.85, normal=0.3, kids=12, thick=0.0011,
+        clump=0.35, rough=0.004)
+    fur(torso, "LionSpine", "spine", 3500, 0.016, back, down=-0.85, normal=0.3, kids=12, thick=0.0011,
+        clump=0.35, rough=0.004)
     fur(torso, "LionBelly", "belly", 2500, 0.022, cream_h, down=-0.8, normal=0.4)
 
     chest = pivot(name + "Chest", body, (0.18, 0, 0.36))      # scale it to puff the chest out
@@ -89,7 +91,8 @@ def lion(name="Leo"):
         pm = blob_mesh(f"{name}PawSkin{k}", [((0.03, 0, 0.026), (0.055, 0.042, 0.026)),
                                             ((0.0, 0, 0.045), (0.035, 0.034, 0.04))], skin, pp)
         for ob, nm, n, ln in ((up, "Upper", 1500, 0.011), (lo, "Lower", 900, 0.01), (pm, "Paw", 700, 0.009)):
-            fur(ob, f"Lion{nm}{k}", None, n, ln, coat, down=-0.85, normal=0.3, kids=8, thick=0.0009)
+            fur(ob, f"Lion{nm}{k}", None, int(n * 1.4), ln * 1.4, coat, down=-0.85, normal=0.3, kids=10,
+                thick=0.001, clump=0.35, rough=0.003)
         legs[k], knees[k], paws[k] = lp, kp, pp
 
     tail = []
@@ -127,9 +130,16 @@ def lion(name="Leo"):
                 under = max(under, _ramp(0.022 - d, 0, 0.01))
         snout = _ramp(p.x, 0.15, 0.19) * _ramp(0.03 - p.z, 0, 0.02)
         pale = max(under, snout)
-        return {"htan": 1 - pale, "hpale": pale}
+        ruff = _ramp(abs(p.y), 0.065, 0.09) * _ramp(0.04 - p.z, 0, 0.03) * _ramp(0.13 - p.x, 0, 0.04)
+        crown = _ramp(p.z, 0.09, 0.12) * _ramp(0.07 - p.x, 0, 0.04)        # mane tuft over the crown
+        return {"htan": max(0.0, 1 - pale - crown), "hpale": pale, "ruff": ruff, "crown": crown}
     _groups(hm, head_w)
-    fur(hm, "LionHead", "htan", 4500, 0.008, coat, down=-0.6, normal=0.5, kids=8, thick=0.0008)
+    fur(hm, "LionHead", "htan", 6500, 0.011, coat, down=-0.6, normal=0.5, kids=10, thick=0.0009, clump=0.3)
+    fur(hm, "LionCheekRuff", "ruff", 1800, 0.04, coat, down=-0.7, normal=0.6, kids=10, clump=0.6, rough=0.01)
+    fur(hm, "LionCrown", "crown", 1500, 0.06, hair_mat("HLionMane", MANE, MANE_T, rough=0.3), down=-0.3,
+        normal=0.9, kids=12, clump=0.7, rough=0.025, thick=0.0014)
+    throat = ellipsoid(name + "Throat", (0.075, 0.075, 0.05), skin, head, (0.08, 0, -0.07))
+    fur(throat, "LionThroat", None, 1800, 0.045, coat, down=-0.8, normal=0.6, kids=10, clump=0.6, rough=0.01)
     fur(hm, "LionFacePale", "hpale", 2000, 0.008, cream_h, down=-0.4, normal=0.6, kids=8, thick=0.0008)
 
     muzzle = pivot(name + "Muzzle", head, (0.19, 0, 0.0))
@@ -145,9 +155,9 @@ def lion(name="Leo"):
     nose_m = mat("LionNose", (0.3, 0.12, 0.09), 0.6)
     nose = blob_mesh(name + "Nose", [((0.0, 0, 0.0), (0.01, 0.026, 0.011)), ((-0.004, 0, -0.01), (0.007, 0.008, 0.009))],
                      nose_m, muzzle)
-    nose.location = (0.062, 0, 0.034)
+    nose.location = (0.052, 0, 0.036)
     nose.rotation_euler = (0, math.radians(25), 0)
-    ellipsoid(name + "NoseRim", (0.011, 0.028, 0.009), dark, muzzle, (0.058, 0, 0.031))
+    ellipsoid(name + "NoseRim", (0.011, 0.028, 0.009), dark, muzzle, (0.05, 0, 0.033))
     mouth_m = mat("LionMouth", (0.18, 0.03, 0.035), 0.6)
     ellipsoid(name + "Mouth", (0.035, 0.032, 0.014), mouth_m, muzzle, (0.005, 0, -0.022))
     ellipsoid(name + "LipLine", (0.04, 0.05, 0.004), dark, muzzle, (0.035, 0, -0.035))
@@ -194,7 +204,7 @@ def lion(name="Leo"):
     ears = []
     for s in (1, -1):
         side = "LR"[s < 0]
-        ep = pivot(f"{name}Ear{side}", head, (-0.03, s * 0.085, 0.11),
+        ep = pivot(f"{name}Ear{side}", head, (-0.015, s * 0.085, 0.14),
                    rot=(math.radians(-40 * s), 0, math.radians(25 * s)))
         em = ellipsoid(f"{name}EarSkin{side}", (0.012, 0.027, 0.027), skin, ep, (0, 0, 0.02))
         fur(em, f"LionEar{side}", None, 400, 0.007, back, down=0.2, normal=0.9, kids=6, thick=0.0008)
