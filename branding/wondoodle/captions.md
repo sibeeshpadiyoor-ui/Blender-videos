@@ -344,6 +344,37 @@ Copy the block for each platform. On YouTube Shorts, the title is what shows on 
 
 ---
 
+## Episode 10: The Big Sneeze
+
+### YouTube Shorts
+**Title:**
+> The tiniest sneeze with the BIGGEST ending 🐘🤧 #shorts
+
+**Description:**
+> Pip the baby elephant sniffs one flower… and here comes the BIGGEST sneeze ever! 😱
+> Everyone runs for cover. Then: *squeak*. 🤧
+> But wait for the after-sneeze… 🌳💨😂
+>
+> 🎬 Wondoodle: The Big Sneeze
+> Subscribe to Wondoodle for more funny 3D animated shorts!
+>
+> #shorts #animation #3danimation #funny #cartoon #elephant #cute #wondoodle
+
+**Pinned comment:**
+> Did you see the ending coming? 🌳😂 Be honest 👇
+
+### Instagram Reels / Facebook
+> Allergy season be like… 🌸🤧🌳
+> One baby elephant, one flower, and one VERY small sneeze. What could go wrong? 😂
+>
+> 🎬 Wondoodle: "The Big Sneeze"
+> Tag the friend with the loudest sneeze 👇
+> Follow @wondoodle for more!
+>
+> #animation #3danimation #funny #cartoon #reels #elephant #cute #wondoodle
+
+---
+
 ## Channel intro (3 s, Play Buddy)
 
 Post this first, as the channel's hello. It works as a YouTube Short, an Instagram Reel and the YouTube channel trailer.
