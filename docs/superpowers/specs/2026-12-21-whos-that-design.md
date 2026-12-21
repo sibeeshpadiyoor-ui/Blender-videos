@@ -95,3 +95,12 @@ character. It has no dialogue, lasts 36 seconds and ends on a laugh.
 **Delivery**
 - Preview-quality reels render, then mux, watermark and thumbnail ("IT'S ME?!" on the touch or realise frame), plus captions.
 - Outputs `shorts/whos_that/whos_that*.mp4`.
+
+## Style change (after the first look tests)
+
+The furry Cycles lion was dropped at the user's request ("Go to blender free
+style", "Similar to ep 1"; and not like the Ep 7 cat). Leo is now built like
+the Episode 1 giraffe/elephant and the Ep 6 tiger: simple outlined toon
+shapes, painterly EEVEE, Episode 1's savanna set. The pond's reflection is a
+flipped copy of the lion and set under see-through water (EEVEE's own
+reflections do not work in the software renderer).

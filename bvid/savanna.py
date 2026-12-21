@@ -1,37 +1,41 @@
-"""Who's That?! (Wondoodle Ep 9) cast and set, in the furry film style.
+"""Who's That?! (Wondoodle Ep 9) cast and set, in the Episode 1 style.
 
-Leo, a fluffy young lion with a half-grown mane, and a mirror-still savanna
-pond. Real strand fur (particle hair, one system per colour region) and
-Cycles, as in Night Owl. The pond is a near-mirror surface, so the
-reflection is real; ripples are Blender Wave modifiers.
+Leo, a young lion (lean teen with a full, dark-tipped brown mane, after the
+approved picture), and a small savanna pond whose still water mirrors him.
+Episode 1 / Episode 7 style: smooth simple shapes, one soft skin over the
+body (simple outlined shapes, like the Ep 1 giraffe and the Ep 6 tiger), painted colours, golden-hour EEVEE light. The pond
+mirrors the world by a flipped copy under see-through water; ripples are Blender Wave modifiers.
 
-The lion faces +X; his root sits on the ground under his body centre.
-Parts sit on pivots so the story can crouch, stretch, flinch and roar.
+The lion faces +X; his root sits on the ground under his hips.
 """
 import math
 
 import bmesh
 
-from bvid.forest import (_V, _bpy, _groups, _link, _mesh_obj, _ramp, blob_mesh, cone, ellipsoid,
-                         film_settings, fur, hair_mat, leaf, mat, pivot)
+from animations import waterhole_ep1 as W
+from bvid import toon as T
+from bvid.livingroom import _cap
 
 # ------------------------------------------------------------------ the lion
-HIP_Z = 0.36                 # leg pivots (shoulders and hips) above the ground
-SHOULDER_Z = 0.52            # top of the shoulders
-LEG_X = (0.2, -0.2)          # front, back
-LEG_Y = 0.07
-UPPER, LOWER = 0.18, 0.18    # leg segments: shoulder/hip to elbow/hock, then to the sole
-NECK = (0.31, 0.0, 0.52)     # head pivot in the body
-HEAD_HALF = 0.12             # half width of the head
-EYE_R = 0.034
-EYE_C = (0.09, 0.052, 0.072)    # eye centre in the head (y mirrored)
+THIGH, SHIN = 0.187, 0.187       # jointed legs, near straight at rest
+LEG_LEN = 0.37                   # hip/shoulder pivot to the floor
+PAW_DROP = 0.03                  # paw centre above the floor
+HIPS = (-0.18, 0.0, 0.42)        # body pivot, above the root
+CHEST = (0.2, 0.0, 0.03)         # spine joint, in the hips' frame
+FRONT_ROOT = (0.2, 0.0, -0.05)   # shoulders, in the chest's frame
+HIP_Z = HIPS[2]
+SHOULDER_Z = 0.5                 # top of the shoulders
+HEAD_HALF = 0.13                 # half width of the skull
+EYE_R = 0.036
 
-TAN, TAN_T = (0.22, 0.1, 0.025), (0.58, 0.32, 0.09)
-MANE, MANE_T = (0.3, 0.13, 0.035), (0.07, 0.028, 0.008)   # dark-tipped, browner
-CREAM, CREAM_T = (0.45, 0.32, 0.18), (0.8, 0.66, 0.46)
-TUFT = (0.06, 0.025, 0.008)
-IRIS = (0.62, 0.36, 0.05)
-INK = (0.012, 0.012, 0.014)
+GOLD = (0.96, 0.6, 0.22)
+CREAM = (1.0, 0.88, 0.68)
+MANE = (0.62, 0.28, 0.08)
+MANE_TIP = (0.36, 0.16, 0.06)
+MANE_WET = (0.3, 0.15, 0.07)
+NOSE = (0.55, 0.28, 0.25)
+AMBER = (0.95, 0.6, 0.12)
+DARK = (0.18, 0.08, 0.04)
 
 # ------------------------------------------------------------------- the set
 POND = (0.0, 0.0)
@@ -41,259 +45,198 @@ ROCK = (-1.25, 0.55)
 ROCK_TOP = 0.55
 
 
+def _bpy():
+    import bpy
+    return bpy
+
+
 def lion(name="Leo"):
-    """A young lion, film style (not a plush toy): short sleek coat, real
-    anatomy (shoulders, deep chest, tucked waist, haunches), jointed legs,
-    a proper snout, and a shaggy half-grown mane as the only fluffy part."""
-    from mathutils import noise
-    V = _V
-    root = pivot(name)
-    body = pivot(name + "Body", root)               # lower it to crouch, tilt it to lean
-    skin = mat(name + "Skin", (0.34, 0.17, 0.05), 0.85)
-    coat = hair_mat("HLionCoat", TAN, TAN_T, rough=0.28, rand=0.25)
-    back = hair_mat("HLionBack", (0.2, 0.1, 0.03), (0.58, 0.36, 0.13), rough=0.28)
-    cream_h = hair_mat("HLionCream", CREAM, CREAM_T, rough=0.3)
+    """A lean young lion: one soft golden skin, a cream muzzle and belly,
+    amber eyes with lids and brows, and a full brown mane of soft lumps
+    with darker tips."""
+    fur = T.toon(name + "Fur", GOLD, rough=0.7, sheen=0.4)
+    cream = T.toon(name + "Cream", CREAM)
+    dark = T.toon(name + "Dark", DARK, rough=1.0, sheen=0.1)
+    mane_m = T.toon(name + "Mane", MANE, rough=0.8, sheen=0.5, fuzz=0.3)
+    tip_m = T.toon(name + "ManeTip", MANE_TIP, rough=0.85, sheen=0.4, fuzz=0.3)
+    wet_m = T.glossy(name + "ManeWet", MANE_WET, rough=0.25, coat=0.6)
+    nose_m = T.toon(name + "Nose", NOSE)
+    iris = T.glossy(name + "Iris", AMBER, 0.2)
+    mouth_m = T.toon(name + "MouthIn", (0.42, 0.1, 0.1))
+    tongue_m = T.toon(name + "Tongue", (1.0, 0.5, 0.55))
+    tooth = T.toon(name + "Tooth", (1.0, 0.97, 0.92))
 
-    torso = blob_mesh(name + "Torso", [
-        ((0.03, 0, 0.375), (0.19, 0.115, 0.115)),      # ribcage
-        ((-0.15, 0, 0.39), (0.11, 0.09, 0.085)),       # waist, tucked up
-        ((-0.25, 0, 0.385), (0.12, 0.11, 0.115)),      # haunches
-        ((-0.24, 0, 0.31), (0.08, 0.1, 0.08)),         # thighs
-        ((0.15, 0, 0.46), (0.1, 0.11, 0.075)),         # withers
-        ((0.25, 0, 0.47), (0.09, 0.08, 0.09)),         # neck
-        ((0.16, 0, 0.33), (0.09, 0.1, 0.1)),           # deep chest
-    ], skin, body)
-
-    def torso_w(p):
-        belly = _ramp(0.33 - p.z, 0, 0.04) * _ramp(0.2 - p.x, 0, 0.1)
-        spine = _ramp(p.z, 0.46, 0.5) * (1 - belly)
-        return {"coat": max(0.0, 1 - belly - spine), "belly": belly, "spine": spine}
-    _groups(torso, torso_w)
-    fur(torso, "LionCoat", "coat", 14000, 0.016, coat, down=-0.85, normal=0.3, kids=12, thick=0.0011,
-        clump=0.35, rough=0.004)
-    fur(torso, "LionSpine", "spine", 3500, 0.016, back, down=-0.85, normal=0.3, kids=12, thick=0.0011,
-        clump=0.35, rough=0.004)
-    fur(torso, "LionBelly", "belly", 2500, 0.022, cream_h, down=-0.8, normal=0.4)
-
-    chest = pivot(name + "Chest", body, (0.18, 0, 0.36))      # scale it to puff the chest out
-    cm = ellipsoid(name + "ChestSkin", (0.1, 0.1, 0.11), skin, chest, (0, 0, 0))
-    fur(cm, "LionChest", None, 2200, 0.016, cream_h, down=-0.7, normal=0.4)
-
+    root = T.pivot(name)
+    body = T.pivot(name + "Body", root, loc=HIPS)
+    chest = T.pivot(name + "Chest", body, loc=CHEST)
+    torso = T.ellipsoid(name + "Torso", (0.25, 0.155, 0.16), fur, chest, loc=(0.02, 0, 0.0))
+    T.ellipsoid(name + "Belly", (0.2, 0.115, 0.08), cream, chest, loc=(0.0, 0, -0.085), outline=False)
+    rump = T.ellipsoid(name + "Rump", (0.14, 0.145, 0.145), fur, body, loc=(-0.02, 0, 0.02))
     legs, knees, paws = {}, {}, {}
-    for k, x, s in (("FL", LEG_X[0], 1), ("FR", LEG_X[0], -1), ("BL", LEG_X[1], 1), ("BR", LEG_X[1], -1)):
-        hind = k[0] == "B"
-        lp = pivot(f"{name}Leg{k}", body, (x, s * LEG_Y, HIP_Z))           # rot Y swings the leg
-        up = ellipsoid(f"{name}Upper{k}", (0.075 if hind else 0.06, 0.05, 0.11), skin, lp,
-                       (-0.015 if hind else 0.0, 0, -0.07), segs=24)
-        kp = pivot(f"{name}Knee{k}", lp, (0, 0, -UPPER))                    # rot Y bends the joint
-        lo = cone(f"{name}Lower{k}", 0.034, 0.028, LOWER + 0.02, skin, kp, (0, 0, -LOWER - 0.01))
-        pp = pivot(f"{name}Paw{k}", kp, (0.0, 0, -LOWER))                   # paw sole at the ground
-        pm = blob_mesh(f"{name}PawSkin{k}", [((0.03, 0, 0.026), (0.055, 0.042, 0.026)),
-                                            ((0.0, 0, 0.045), (0.035, 0.034, 0.04))], skin, pp)
-        for ob, nm, n, ln in ((up, "Upper", 1500, 0.011), (lo, "Lower", 900, 0.01), (pm, "Paw", 700, 0.009)):
-            fur(ob, f"Lion{nm}{k}", None, int(n * 1.4), ln * 1.4, coat, down=-0.85, normal=0.3, kids=10,
-                thick=0.001, clump=0.35, rough=0.003)
-        legs[k], knees[k], paws[k] = lp, kp, pp
+    for key, front, y in (("FL", True, 0.075), ("FR", True, -0.075),
+                          ("BL", False, 0.08), ("BR", False, -0.08)):
+        if front:
+            lg = T.pivot(name + "Leg" + key, chest, loc=(FRONT_ROOT[0], y, FRONT_ROOT[2]))
+            T.limb(name + "LegFur" + key, 0.055, 0.043, THIGH, fur, lg, outline=False)
+            T.ellipsoid(name + "Shoulder" + key, (0.07, 0.06, 0.1), fur, lg, loc=(0.0, 0, -0.03), outline=False)
+        else:
+            lg = T.pivot(name + "Leg" + key, body, loc=(0.0, y, -0.02))
+            T.limb(name + "LegFur" + key, 0.062, 0.043, THIGH, fur, lg, outline=False)
+            T.ellipsoid(name + "Haunch" + key, (0.09, 0.065, 0.12), fur, lg, loc=(0.01, 0, -0.04), outline=False)
+        kn = T.pivot(name + "Knee" + key, lg, loc=(0, 0, -THIGH))
+        T.ellipsoid(name + "KneeBall" + key, (0.043, 0.041, 0.043), fur, kn, outline=False)
+        T.limb(name + "Shin" + key, 0.043, 0.04, SHIN - 0.02, fur, kn, outline=False)
+        p = T.pivot(name + "Paw" + key, kn, loc=(0.0, 0, -(SHIN - PAW_DROP)))
+        T.ellipsoid(name + "PawPad" + key, (0.06, 0.047, 0.032), fur, p, loc=(0.02, 0, 0))
+        for k in (-1, 0, 1):
+            T.ellipsoid(name + "Toe" + key, (0.004, 0.003, 0.012), dark, p,
+                        loc=(0.074, 0.017 * k, 0.003), rot=(0, 0.5, 0), outline=False)
+        legs[key], knees[key], paws[key] = lg, kn, p
+    rest_legs(dict(legs=legs, knees=knees, paws=paws))
 
-    tail = []
-    parent, loc = body, (-0.34, 0, 0.43)
-    for i in range(3):
-        tp = pivot(f"{name}Tail{i}", parent, loc, rot=(0, math.radians(-35 if i == 0 else 15), 0))
-        tm = cone(f"{name}TailSkin{i}", 0.018 - i * 0.003, 0.014 - i * 0.003, 0.15, skin, tp,
-                  rot=(0, -math.pi / 2, 0))
-        fur(tm, f"LionTail{i}", None, 400, 0.008, coat, down=-0.9, normal=0.3, kids=8, thick=0.0008)
-        tail.append(tp)
-        parent, loc = tp, (-0.15, 0, 0)
-    tuft = ellipsoid(name + "TuftSkin", (0.025, 0.02, 0.02), skin, tail[-1], (-0.02, 0, 0))
-    fur(tuft, "LionTuft", None, 600, 0.045, hair_mat("HLionTuft", TUFT, (0.2, 0.1, 0.04)), down=0.0,
-        normal=1.0, clump=0.7, rough=0.01)
+    T.ellipsoid(name + "Neck", (0.1, 0.1, 0.13), fur, chest, loc=(0.22, 0, 0.1), rot=(0, -0.5, 0))
+    head = T.pivot(name + "Head", chest, loc=(0.31, 0, 0.21))
+    T.ellipsoid(name + "Skull", (0.125, HEAD_HALF, 0.115), fur, head)
+    T.ellipsoid(name + "Brow", (0.05, 0.1, 0.03), fur, head, loc=(0.075, 0, 0.06), outline=False)
+    T.ellipsoid(name + "Bridge", (0.08, 0.05, 0.045), fur, head, loc=(0.11, 0, 0.0),
+                rot=(0, 0.25, 0), outline=False)
+    muzzle = T.pivot(name + "Muzzle", head, loc=(0.15, 0, -0.04))
+    for s_ in (-1, 1):                    # two round whisker pads
+        T.ellipsoid(name + "Pad", (0.055, 0.047, 0.042), cream, muzzle, loc=(0.0, 0.034 * s_, 0.0))
+    nose = T.ellipsoid(name + "NoseTip", (0.022, 0.035, 0.018), nose_m, head,
+                       loc=(0.2, 0, -0.012), outline=0.005)
+    T.ellipsoid(name + "MouthIn", (0.04, 0.034, 0.018), mouth_m, head, loc=(0.125, 0, -0.072), outline=False)
+    tongue = T.pivot(name + "Tongue", head, loc=(0.11, 0, -0.08))
+    T.ellipsoid(name + "TongueTip", (0.035, 0.026, 0.009), tongue_m, tongue, loc=(0.015, 0, 0), outline=False)
+    for s in (-1, 1):
+        T.limb(name + "Fang", 0.007, 0.002, 0.02, tooth, head, axis="-Z",
+               loc=(0.175, 0.03 * s, -0.07), outline=False)
+    jaw = T.pivot(name + "Jaw", head, loc=(0.05, 0, -0.08))
+    T.ellipsoid(name + "Chin", (0.05, 0.045, 0.022), cream, jaw, loc=(0.07, 0, -0.012))
+    for s in (-1, 1):                     # whisker spots on the muzzle
+        for k in range(3):
+            T.ellipsoid(name + "Spot", (0.004, 0.004, 0.004), dark, head,
+                        loc=(0.18 - 0.012 * k, 0.045 * s + 0.01 * k * s, -0.045 + 0.006 * (k % 2)),
+                        outline=False)
+    T.ellipsoid(name + "Philtrum", (0.004, 0.0035, 0.012), mouth_m, head, loc=(0.2, 0, -0.04), outline=False)
+    mouth = []
+    for s_ in (-1, 1):
+        mp = T.pivot(name + "MouthCorner" + ("L" if s_ > 0 else "R"), head,
+                     loc=(0.198, 0, -0.052), rot=(0, 0, 0.45 * s_))
+        T.ellipsoid(name + "MouthLine", (0.006, 0.03, 0.0045), mouth_m, mp,
+                    loc=(0, 0.028 * s_, 0), outline=False)
+        mouth.append(mp)
 
-    # ---------------------------------------------------------------- head
-    head = pivot(name + "Head", body, NECK)                     # rot Z turns, rot Y nods, rot X tilts
-    eyes_c = [V(EYE_C[0], s * EYE_C[1], EYE_C[2]) for s in (1, -1)]
-    hm = blob_mesh(name + "HeadSkin", [
-        ((0.0, 0, 0.06), (0.1, HEAD_HALF * 0.85, 0.085)),      # cranium
-        ((0.08, 0, 0.1), (0.045, 0.085, 0.03)),                # strong brow ridge
-        ((0.08, 0.055, 0.005), (0.07, 0.06, 0.06)),            # cheeks
-        ((0.08, -0.055, 0.005), (0.07, 0.06, 0.06)),
-        ((0.15, 0, 0.04), (0.085, 0.045, 0.038)),              # long straight nose bridge
-        ((0.19, 0, 0.0), (0.06, 0.07, 0.048)),                 # broad snout
-    ], skin, head)
-
-    def head_w(p):
-        if min((p - e).length for e in eyes_c) < EYE_R + 0.004:
-            return {}
-        under = 0.0
-        for e in eyes_c:                         # pale patch under each eye
-            d = V(0, p.y - e.y, p.z - (e.z - EYE_R * 1.4)).length
-            if p.x > e.x - 0.02:
-                under = max(under, _ramp(0.022 - d, 0, 0.01))
-        snout = _ramp(p.x, 0.15, 0.19) * _ramp(0.03 - p.z, 0, 0.02)
-        pale = max(under, snout)
-        ruff = _ramp(abs(p.y), 0.065, 0.09) * _ramp(0.04 - p.z, 0, 0.03) * _ramp(0.13 - p.x, 0, 0.04)
-        crown = _ramp(p.z, 0.09, 0.12) * _ramp(0.07 - p.x, 0, 0.04)        # mane tuft over the crown
-        return {"htan": max(0.0, 1 - pale - crown), "hpale": pale, "ruff": ruff, "crown": crown}
-    _groups(hm, head_w)
-    fur(hm, "LionHead", "htan", 6500, 0.011, coat, down=-0.6, normal=0.5, kids=10, thick=0.0009, clump=0.3)
-    fur(hm, "LionCheekRuff", "ruff", 1800, 0.04, coat, down=-0.7, normal=0.6, kids=10, clump=0.6, rough=0.01)
-    fur(hm, "LionCrown", "crown", 1500, 0.06, hair_mat("HLionMane", MANE, MANE_T, rough=0.3), down=-0.3,
-        normal=0.9, kids=12, clump=0.7, rough=0.025, thick=0.0014)
-    throat = ellipsoid(name + "Throat", (0.075, 0.075, 0.05), skin, head, (0.08, 0, -0.07))
-    fur(throat, "LionThroat", None, 1800, 0.045, coat, down=-0.8, normal=0.6, kids=10, clump=0.6, rough=0.01)
-    fur(hm, "LionFacePale", "hpale", 2000, 0.008, cream_h, down=-0.4, normal=0.6, kids=8, thick=0.0008)
-
-    muzzle = pivot(name + "Muzzle", head, (0.19, 0, 0.0))
-    dark = mat("LionLipLine", (0.04, 0.02, 0.015), 0.5)
-    for s_ in (1, -1):                             # whisker pads with dark whisker spots
-        side = "LR"[s_ < 0]
-        pad = ellipsoid(f"{name}Pad{side}", (0.045, 0.042, 0.034), skin, muzzle, (0.03, s_ * 0.033, -0.012))
-        fur(pad, f"LionPad{side}", None, 700, 0.007, cream_h, down=-0.2, normal=0.8, kids=6, thick=0.0007)
-        for r_ in range(3):
-            for c_ in range(3):
-                ellipsoid(f"{name}Spot{side}{r_}{c_}", (0.003,) * 3, dark, muzzle,
-                          (0.045 + 0.008 * c_ - 0.004 * r_, s_ * (0.03 + 0.009 * c_), -0.004 - 0.009 * r_), segs=8)
-    nose_m = mat("LionNose", (0.3, 0.12, 0.09), 0.6)
-    nose = blob_mesh(name + "Nose", [((0.0, 0, 0.0), (0.01, 0.026, 0.011)), ((-0.004, 0, -0.01), (0.007, 0.008, 0.009))],
-                     nose_m, muzzle)
-    nose.location = (0.052, 0, 0.036)
-    nose.rotation_euler = (0, math.radians(25), 0)
-    ellipsoid(name + "NoseRim", (0.011, 0.028, 0.009), dark, muzzle, (0.05, 0, 0.033))
-    mouth_m = mat("LionMouth", (0.18, 0.03, 0.035), 0.6)
-    ellipsoid(name + "Mouth", (0.035, 0.032, 0.014), mouth_m, muzzle, (0.005, 0, -0.022))
-    ellipsoid(name + "LipLine", (0.04, 0.05, 0.004), dark, muzzle, (0.035, 0, -0.035))
-    jaw = pivot(name + "Jaw", muzzle, (-0.03, 0, -0.03))          # rot Y > 0 drops it open
-    jm = ellipsoid(name + "JawSkin", (0.05, 0.038, 0.017), skin, jaw, (0.055, 0, -0.01))
-    fur(jm, "LionChin", None, 700, 0.009, cream_h, down=-0.6, normal=0.6, kids=8, thick=0.0008)
-    for s in (1, -1):                                              # little fangs
-        cone(f"{name}Fang{'LR'[s < 0]}", 0.006, 0.001, 0.012, mat("Fang", (0.9, 0.87, 0.8), 0.3),
-             muzzle, (0.05, s * 0.022, -0.028), rot=(math.pi, 0, 0))
-    tongue = pivot(name + "Tongue", jaw, (-0.01, 0, 0.004))           # scale X / move X sticks it out
-    ellipsoid(name + "TongueSkin", (0.05, 0.03, 0.009), mat("LionTongue", (0.75, 0.25, 0.28), 0.35, coat=0.4),
-              tongue, (0.03, 0, 0.0))
-
-    iris_m = mat("LionIris", IRIS, 0.05, coat=1.0)
-    white_m = mat("LionEyeWhite", (0.7, 0.6, 0.45), 0.1, coat=1.0)
-    ink = mat("LionPupil", INK, 0.05, coat=1.0)
-    lid_m = mat("LionLid", (0.34, 0.17, 0.05), 0.8, sheen=1.0)
-    eyes, pupils, lids, brows = [], [], [], []
-    for i, e in enumerate(eyes_c):
-        s = 1 if i == 0 else -1
-        side = "LR"[i]
-        ep = pivot(f"{name}Eye{side}", head, e, rot=(0, 0, math.radians(14 * s)))
-        ellipsoid(f"{name}EyeWhite{side}", (EYE_R,) * 3, white_m, ep)
-        ellipsoid(f"{name}EyeRim{side}", (EYE_R * 0.9, EYE_R * 1.14, EYE_R * 1.08), dark, ep, (-EYE_R * 0.12, 0, 0))
-        ir = ellipsoid(f"{name}Iris{side}", (EYE_R * 0.92,) * 3, iris_m, ep, (EYE_R * 0.5, 0, 0))
-        ir.scale = (0.5, 1, 1)
-        eyes.append(ep)
-        pp = pivot(f"{name}PupilP{side}", ep, (EYE_R * 0.93, 0, 0))   # scale it for big/small pupils
-        ellipsoid(f"{name}Pupil{side}", (EYE_R * 0.4,) * 3, ink, pp).scale = (0.35, 1, 1)
-        pupils.append(pp)
-        lp = pivot(f"{name}Lid{side}", ep)          # upper lid shell; rot Y > 0 closes it
-        bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=20, radius=EYE_R * 1.16)
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < EYE_R * 0.05], context="VERTS")
-        lo = _mesh_obj(f"{name}LidShell{side}", bm, lid_m, lp)
-        fur(lo, f"LionLid{side}", None, 700, 0.005, coat, down=0.0, normal=1.0, kids=6, thick=0.0007)
-        lids.append(lp)
-        bp = pivot(f"{name}Brow{side}", head, e + V(-0.004, 0, EYE_R * 1.2))    # rot X tilts it
-        bo = ellipsoid(f"{name}BrowSkin{side}", (0.014, 0.03, 0.009), lid_m, bp)
-        fur(bo, f"LionBrow{side}", None, 400, 0.008, hair_mat("HLionBrow", MANE, TAN_T),
-            down=0.3, normal=0.8, kids=6, thick=0.0008)
-        brows.append(bp)
-
+    eyes = [T.eye(name + "Eye" + side, head, (0.095, 0.058 * s, 0.03), EYE_R,
+                  toward=(0.85, 0.45 * s, 0.05))
+            for side, s in (("L", 1), ("R", -1))]
+    lids, pupils = [], []
+    for e in eyes:
+        T.ellipsoid(e.name + "Iris", (EYE_R * 0.22, EYE_R * 0.72, EYE_R * 0.72), iris, e,
+                    loc=(EYE_R * 0.78, 0, 0), outline=False)
+        for c in e.children:
+            if c.name.startswith(e.name + "Pupil"):
+                c.location.x = EYE_R * 0.84
+                pupils.append(c)
+        lid = T.pivot(e.name + "Lid", e)           # rot Y: open/close; rot X: tilt
+        lr = EYE_R * 1.13
+        _cap(e.name + "LidShell", lr, 0.0, lr, fur, lid, close_top=True)
+        lid.rotation_euler = (0, -0.6, 0)
+        lids.append(lid)
+    brows = []
+    for side, s in (("L", 1), ("R", -1)):
+        b = T.pivot(name + "BrowP" + side, head, loc=(0.1, 0.058 * s, 0.075))
+        T.ellipsoid(name + "BrowMark", (0.012, 0.03, 0.008), dark, b, outline=False)
+        brows.append(b)
     ears = []
-    for s in (1, -1):
-        side = "LR"[s < 0]
-        ep = pivot(f"{name}Ear{side}", head, (-0.015, s * 0.085, 0.14),
-                   rot=(math.radians(-40 * s), 0, math.radians(25 * s)))
-        em = ellipsoid(f"{name}EarSkin{side}", (0.012, 0.027, 0.027), skin, ep, (0, 0, 0.02))
-        fur(em, f"LionEar{side}", None, 400, 0.007, back, down=0.2, normal=0.9, kids=6, thick=0.0008)
-        ellipsoid(f"{name}EarIn{side}", (0.006, 0.016, 0.016), mat("LionEarIn", (0.3, 0.17, 0.1), 0.8),
-                  ep, (0.009, 0, 0.02))
-        ears.append(ep)
+    for side, s in (("L", 1), ("R", -1)):
+        e = T.pivot(name + "Ear" + side, head, loc=(0.01, 0.085 * s, 0.11), rot=(-0.4 * s, 0, 0))
+        T.ellipsoid(name + "EarSkin", (0.02, 0.037, 0.042), fur, e, loc=(0, 0, 0.035))
+        T.ellipsoid(name + "EarIn", (0.006, 0.022, 0.026), mane_m, e, loc=(0.015, 0, 0.033), outline=False)
+        ears.append(e)
 
-    # mane: a lumpy shell round the back of the head, the cheeks and the neck
-    mane = pivot(name + "Mane", head, (0.0, 0, 0.0))
-
-
-    def face_win(p):
-        # a window for the face: the mane frames it, round the cheeks and under the chin
-        win = math.hypot(p.y / 1.15, (p.z - 0.03) / 0.95)
-        return _ramp(p.x, -0.02, 0.03) * _ramp(0.1 - win, 0, 0.02)
-
-    def mane_w(p):
-        n = 0.5 + 0.5 * noise.noise(p * 30)
-        return {"mane": max(0.0, 1 - face_win(p)) * (0.7 + 0.3 * n)}
-
-    def mane_shell(nm, scale):
-        mo = ellipsoid(nm, (0.13 * scale, 0.165 * scale, 0.185 * scale), skin, None, (-0.035, 0, -0.04))
-        for v in mo.data.vertices:
-            c = v.co.copy()
-            v.co = c * (1 + 0.25 * max(0.0, noise.noise(c * 16)) + 0.08 * noise.noise(c * 40))
-        bm = bmesh.new()                       # open the face window so no bare shell shows
-        bm.from_mesh(mo.data)
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if face_win(v.co) > 0.5], context="VERTS")
-        bm.to_mesh(mo.data)
-        bm.free()
-        return mo
-    mm = mane_shell(name + "ManeSkin", 1.0)
-    mm.parent = mane
-    _groups(mm, mane_w)
-    fur(mm, "LionMane", "mane", 6500, 0.1, hair_mat("HLionMane", MANE, MANE_T, rough=0.3), down=-0.35,
-        normal=0.85, clump=0.75, rough=0.03, thick=0.0015, kids=14)
-    _scruffy(mm.particle_systems[-1].settings)
-    mane_wet = pivot(name + "ManeWet", head, (0.0, 0, 0.0))
-    mw = mane_shell(name + "ManeWetSkin", 0.95)
-    mw.parent = mane_wet
-    _groups(mw, mane_w)
-    fur(mw, "LionManeWet", "mane", 3500, 0.065, hair_mat("HLionManeWet", (0.06, 0.025, 0.008), (0.28, 0.13, 0.04),
-                                                         rough=0.12),
-        down=-1.0, normal=0.12, clump=0.95, rough=0.002, thick=0.0014, kids=10)
-    for o in [mane_wet] + list(mane_wet.children):
+    mane = T.pivot(name + "Mane", head, loc=(-0.03, 0, -0.01))
+    _mane_lumps(name + "Mane", mane, mane_m, tip_m, wet=False)
+    mane_wet = T.pivot(name + "ManeWet", head, loc=(-0.03, 0, -0.01))
+    _mane_lumps(name + "ManeWet", mane_wet, wet_m, wet_m, wet=True)
+    for o in [mane_wet] + list(mane_wet.children_recursive):
         o.hide_render = True
 
+    tail = []
+    parent, loc = body, (-0.12, 0, 0.05)
+    radii = (0.024, 0.022, 0.02, 0.019, 0.018, 0.017, 0.016)
+    for k, r in enumerate(radii):
+        seg = T.pivot(name + f"Tail{k}", parent, loc=loc,
+                      rot=(0, -0.7, math.pi) if k == 0 else (0, 0.12, 0))
+        T.limb(name + "TailSeg", r, radii[k + 1] if k + 1 < len(radii) else r, 0.075, fur, seg,
+               axis="X", outline=0.006)
+        T.ellipsoid(name + "TailJoint", (r, r, r), fur, seg, outline=False)
+        tail.append(seg)
+        parent, loc = seg, (0.072, 0, 0)
+    T.ellipsoid(name + "Tuft", (0.05, 0.034, 0.034), tip_m, tail[-1], loc=(0.1, 0, 0), outline=0.006)
+
     return dict(root=root, body=body, chest=chest, head=head, mane=mane, mane_wet=mane_wet,
-                muzzle=muzzle, jaw=jaw, tongue=tongue, ears=ears, eyes=eyes, lids=lids, brows=brows,
-                pupils=pupils, legs=legs, knees=knees, paws=paws, tail=tail, torso=torso)
+                muzzle=muzzle, nose=nose, jaw=jaw, tongue=tongue, mouth=mouth, ears=ears,
+                eyes=eyes, lids=lids, brows=brows, pupils=pupils, legs=legs, knees=knees,
+                paws=paws, tail=tail, fur=[torso, rump])
 
 
-def leg_pose(L, k, swing=0.0, bend=0.0):
-    """Swing a leg from its shoulder/hip and bend its middle joint; the paw
-    stays level. Front legs bend back at the elbow, hind legs forward at the hock."""
-    sgn = 1 if k[0] == "F" else -1
-    L["legs"][k].rotation_euler = (0, swing - sgn * bend, 0)
-    L["knees"][k].rotation_euler = (0, 2 * sgn * bend, 0)
-    L["paws"][k].rotation_euler = (0, -swing - sgn * bend, 0)
+def _mane_lumps(name, parent, m, tip, wet):
+    """A round cartoon mane: a full back cap ringed by two rows of wide,
+    soft, overlapping scallops (the outer row darker). Soaked, every
+    scallop hangs flat and drips down."""
+    T.ellipsoid(name + "Cap", (0.1, 0.18, 0.18) if not wet else (0.08, 0.15, 0.16), m, parent,
+                loc=(-0.07, 0, 0.0 if not wet else -0.03))
+    rings = ((-0.065, 0.185, 13, (0.04, 0.085, 0.085), 0.5, tip),
+             (-0.01, 0.15, 13, (0.045, 0.08, 0.08), 0.0, m))
+    for x, r, n, size, off, mm in rings:
+        for k in range(n):
+            a = 2 * math.pi * (k + off) / n + math.pi / 2
+            if wet:                      # hangs straight down, close to the head
+                y, z = 0.8 * r * math.cos(a), 0.7 * r * math.sin(a) - 0.05
+                rot = (0.15 * math.cos(a), 0.2, 0)
+                sz = (size[0] * 0.8, size[1] * 0.55, size[2] * 1.4)
+            else:
+                y, z = r * math.cos(a), r * math.sin(a) * 1.05
+                rot = (a - math.pi / 2, 0.3, 0)
+                sz = size
+            T.ellipsoid(name + "Lump", sz, m if wet else mm, parent, loc=(x, y, z), rot=rot)
 
 
-def leg_drop(bend):
-    """How much a leg of the given bend shortens (lower the body by this)."""
-    return (UPPER + LOWER) * (1 - math.cos(bend))
+def leg_ik(front, drop=0.0, reach=0.0):
+    """Hip and knee angles that put the paw `drop` lower than standing height
+    would (negative = higher) and `reach` forward. Returns (hip, knee, paw)."""
+    l2 = SHIN - PAW_DROP
+    dx, dz = reach, LEG_LEN - PAW_DROP - drop
+    d = min(math.hypot(dx, dz), THIGH + l2 - 1e-4)
+    base = math.atan2(dx, dz)
+    al = math.acos((THIGH ** 2 + d ** 2 - l2 ** 2) / (2 * THIGH * d))
+    kk = math.pi - math.acos((THIGH ** 2 + l2 ** 2 - d ** 2) / (2 * THIGH * l2))
+    sg = -1 if front else 1
+    hip = sg * al - base
+    knee = -sg * kk
+    return hip, knee, -(hip + knee)
 
 
-def _scruffy(s):
-    """Uneven, tufty mane: random child lengths and coarse waves."""
-    s.child_length, s.child_length_threshold = 0.55, 0.45
-    s.roughness_2, s.roughness_2_size, s.roughness_2_threshold = 0.025, 1.0, 0.3
-    s.clump_shape = 0.4
+def rest_legs(L):
+    for k in L["legs"]:
+        h, kn, p = leg_ik(k[0] == "F")
+        L["legs"][k].rotation_euler.y = h
+        L["knees"][k].rotation_euler.y = kn
+        L["paws"][k].rotation_euler.y = p
 
 
 def set_wet(L, wet):
-    """Swap the fluffy mane for the soaked, flat one."""
-    for o in [L["mane"]] + list(L["mane"].children):
+    """Swap the fluffy mane for the soaked, droopy one."""
+    for o in [L["mane"]] + list(L["mane"].children_recursive):
         o.hide_render = bool(wet)
-    for o in [L["mane_wet"]] + list(L["mane_wet"].children):
+    for o in [L["mane_wet"]] + list(L["mane_wet"].children_recursive):
         o.hide_render = not wet
-
-
-def _blob_or_ellipsoids(name, elements, m, parent):
-    from bvid.forest import blob_mesh
-    return blob_mesh(name, elements, m, parent)
 
 
 # ------------------------------------------------------------------- the set
 
-def _polar_disc(name, r, rings, segs, z, m, parent=None):
+def _polar_disc(name, r, rings, segs, z, m):
     bm = bmesh.new()
     c = bm.verts.new((0, 0, 0))
     prev = None
@@ -303,24 +246,54 @@ def _polar_disc(name, r, rings, segs, z, m, parent=None):
                 for j in range(segs)]
         for j in range(segs):
             k = (j + 1) % segs
-            if prev is None:
-                bm.faces.new((c, ring[j], ring[k]))
-            else:
-                bm.faces.new((prev[j], ring[j], ring[k], prev[k]))
+            bm.faces.new((c, ring[j], ring[k]) if prev is None else (prev[j], ring[j], ring[k], prev[k]))
         prev = ring
-    return _mesh_obj(name, bm, m, parent, (POND[0], POND[1], z))
+    o = T._object(name, bm, m, outline=False)
+    o.location = (POND[0], POND[1], z)
+    return o
 
 
 def _water_mat():
-    bpy = _bpy()
-    m = bpy.data.materials.new("PondWater")
+    """See-through, slightly glossy pond water: the mirrored world below
+    shows through it as the reflection."""
+    m = _bpy().data.materials.new("PondWater")
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.05, 0.08, 0.07, 1)
-    b.inputs["Metallic"].default_value = 0.65
-    b.inputs["Roughness"].default_value = 0.015
-    b.inputs["IOR"].default_value = 1.33
+    b.inputs["Base Color"].default_value = (0.05, 0.16, 0.2, 1)
+    b.inputs["Roughness"].default_value = 0.08
+    b.inputs["Alpha"].default_value = WATER_ALPHA
+    if hasattr(m, "surface_render_method"):
+        m.surface_render_method = "BLENDED"       # smooth see-through, no dither grain
     return m
+
+
+WATER_ALPHA = 0.35
+
+
+def reflect(scene, roots, name="Reflection"):
+    """Mirror these objects (with everything under them) in the pond: they
+    go into one collection, instanced upside down about the water plane.
+    The instance follows all their animation."""
+    bpy = _bpy()
+    col = bpy.data.collections.get(name + "Src") or bpy.data.collections.new(name + "Src")
+    if col.name not in scene.collection.children:
+        scene.collection.children.link(col)
+    for r in roots:
+        for o in [r] + list(r.children_recursive):
+            if col not in o.users_collection:
+                col.objects.link(o)
+            for c in list(o.users_collection):
+                if c != col:
+                    c.objects.unlink(o)
+    inst = bpy.data.objects.get(name)
+    if inst is None:
+        inst = bpy.data.objects.new(name, None)
+        inst.instance_type = "COLLECTION"
+        inst.instance_collection = col
+        scene.collection.objects.link(inst)
+        inst.location = (0, 0, 2 * POND_Z)
+        inst.scale = (1, 1, -1)
+    return inst
 
 
 def add_ripple(pond, x, y, t0, amp, fps, life=3.0):
@@ -351,141 +324,93 @@ def ripple_height(pond, scene, frame):
     return h
 
 
-def savanna_lights(scene):
-    bpy = _bpy()
-    w = bpy.data.worlds.new("SavannaSky")
-    scene.world = w
-    w.use_nodes = True
-    sky = w.node_tree.nodes.new("ShaderNodeTexSky")
-    sky.sun_elevation, sky.sun_rotation = math.radians(14), math.radians(150)
-    w.node_tree.links.new(sky.outputs[0], w.node_tree.nodes["Background"].inputs[0])
-    w.node_tree.nodes["Background"].inputs[1].default_value = 0.15
-    for nm, kind, energy, col, loc, rot, size in (
-            ("Sun", "SUN", 7.0, (1.0, 0.75, 0.48), (0, 0, 5), (math.radians(64), 0, math.radians(-125)), 3),
-            ("Key", "AREA", 45, (1.0, 0.84, 0.62), (1.6, -2.0, 1.8), None, 1.2),
-            ("Fill", "AREA", 35, (0.75, 0.85, 1.0), (-1.8, -1.6, 1.4), None, 2.0)):
-        d = bpy.data.lights.new(nm, kind)
-        d.energy, d.color = energy, col
-        if kind == "SUN":
-            d.angle = math.radians(size)
-        else:
-            d.size = size
-        o = bpy.data.objects.new(nm, d)
-        scene.collection.objects.link(o)
-        o.location = loc
-        o.rotation_euler = rot if rot else \
-            (_V(-0.8, 0, 0.35) - _V(*loc)).to_track_quat("-Z", "Y").to_euler()
-
-
-def _backdrop_mat():
-    bpy = _bpy()
-    m = bpy.data.materials.new("SavannaHaze")
-    m.use_nodes = True
-    nt = m.node_tree
-    nt.nodes.clear()
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    em = nt.nodes.new("ShaderNodeEmission")
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.95, 0.62, 0.3, 1)        # warm horizon
-    ramp.color_ramp.elements[1].color = (0.55, 0.68, 0.85, 1)       # soft blue above
-    ramp.color_ramp.elements[0].position = 0.45
-    ramp.color_ramp.elements[1].position = 0.85
-    nt.links.new(tc.outputs["UV"], sep.inputs[0])
-    nt.links.new(sep.outputs["Y"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], em.inputs["Color"])
-    em.inputs["Strength"].default_value = 1.6
-    nt.links.new(em.outputs[0], out.inputs[0])
-    return m
-
-
-def savanna_set(scene, rng):
-    """A small round pond with reeds and a hiding rock, golden grass, an acacia."""
-    bpy = _bpy()
-    film_settings(scene)
-    savanna_lights(scene)
-
-    pond = _polar_disc("Pond", POND_R + 0.08, 90, 128, POND_Z, _water_mat())
-    _polar_disc("PondBed", POND_R + 0.1, 6, 48, -0.3, mat("PondBed", (0.03, 0.035, 0.02), 0.9))
-
-    # ground: flat at z = 0 with a bowl for the pond and a soft muddy bank
-    dirt = mat("Dirt", (0.32, 0.2, 0.09), 0.95)
-    bm = bmesh.new()
-    rings, segs = 80, 128
-    rad = [POND_R - 0.06 + (i / rings) ** 2 * 22 for i in range(rings + 1)]
-    grid = []
-    for rr in rad:
-        ring = []
-        for j in range(segs):
-            a = 2 * math.pi * j / segs
-            d = rr - POND_R
-            z = 0.0 if d > 0.12 else -0.08 + 0.08 * _smooth((d + 0.06) / 0.18)
-            ring.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), z)))
-        grid.append(ring)
-    for i in range(rings):
-        for j in range(segs):
-            k = (j + 1) % segs
-            bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][k], grid[i][k]))
-    ground = _mesh_obj("Ground", bm, dirt, None, (POND[0], POND[1], 0))
-    _groups(ground, lambda p: {"grass": _ramp(math.hypot(p.x, p.y), POND_R + 0.15, POND_R + 0.5)
-                               * (1 if math.hypot(p.x, p.y) < 6 else 0)})
-    fur(ground, "Grass", "grass", 30000, 0.16, hair_mat("HGrass", (0.25, 0.17, 0.05), (0.85, 0.66, 0.3), rand=0.4),
-        down=0.0, normal=1.0, kids=10, clump=0.1, rough=0.03, thick=0.0025)
-
-    # reeds round the far side of the pond
-    reed_m = mat("Reed", (0.2, 0.25, 0.06), 0.7)
-    for i in range(46):
-        a = rng.uniform(0.35, 2.75) if i < 34 else rng.uniform(3.8, 5.2)
-        r = POND_R + rng.uniform(-0.02, 0.1)
-        h = rng.uniform(0.25, 0.55)
-        cone(f"Reed{i}", 0.008, 0.001, h, reed_m, None, (r * math.cos(a), r * math.sin(a), -0.03),
-             rot=(rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), 0))
-
-    # the hiding rock
-    rock_m = mat("Rock", (0.3, 0.25, 0.2), 0.85)
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1)
-    from mathutils import noise
-    for v in bm.verts:
-        n = 1 + 0.12 * noise.noise(v.co * 2.2) + 0.05 * noise.noise(v.co * 6)
-        v.co.x *= 0.5 * n
-        v.co.y *= 0.42 * n
-        v.co.z *= ROCK_TOP * n
-    rock = _mesh_obj("Rock", bm, rock_m, None, (ROCK[0], ROCK[1], 0.0))
-    lo = min(v.co.z for v in rock.data.vertices)
-    hi = max(v.co.z for v in rock.data.vertices)
-    rock.location.z = -0.08
-    rock.scale.z = (ROCK_TOP + 0.08) / hi
-
-    # an acacia far back: trunk and a flat crown of tiny leaves
-    bark = mat("AcaciaBark", (0.12, 0.08, 0.05), 0.9)
-    tree = pivot("Acacia", None, (2.6, 5.5, 0))
-    cone("AcaciaTrunk", 0.12, 0.07, 2.6, bark, tree, rot=(0, 0.12, 0))
-    for k, (dx, dz) in enumerate(((-0.6, 2.4), (0.5, 2.5))):
-        cone(f"AcaciaLimb{k}", 0.06, 0.03, 1.0, bark, tree, (0.3, 0, 2.0), rot=(0, dx, 0))
-    core = mat("AcaciaCore", (0.05, 0.08, 0.02), 0.9)
-    proto = leaf("AcaciaLeafProto", 0.06)
-    proto.location = (0, 0, -50)
-    for k in range(3):
-        cr = ellipsoid(f"AcaciaCrown{k}", (1.3 - 0.3 * k, 1.0, 0.28), core, tree,
-                       (0.3 + rng.uniform(-0.6, 0.6), rng.uniform(-0.3, 0.3), 2.85 + 0.15 * k), segs=24)
-        cr.modifiers.new("leaves", "PARTICLE_SYSTEM")
-        s = cr.particle_systems[-1].settings
-        s.type, s.count, s.hair_length = "HAIR", 1500, 1.0
-        s.render_type, s.instance_object = "OBJECT", proto
-        s.particle_size, s.size_random = 1.2, 0.5
-        s.use_rotations, s.rotation_mode = True, "NOR"
-        s.phase_factor_random, s.rotation_factor_random = 2.0, 0.6
-
-    # particle hair off in the viewport keeps frame_set fast
-    for o in bpy.data.objects:
-        for md in o.modifiers:
-            if md.type == "PARTICLE_SYSTEM":
-                md.show_viewport = False
-    return dict(pond=pond, rock=rock, ground=ground, tree=tree)
-
-
 def _smooth(x):
     x = max(0.0, min(1.0, x))
     return x * x * (3 - 2 * x)
+
+
+def savanna_set(scene, rng):
+    """Episode 1's golden savanna, with a small round mirror pond, reeds and
+    a hiding rock."""
+    bpy = _bpy()
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("World")
+    T.STYLE["look"] = "painterly"
+    T.setup_eevee(scene)
+    W.setup_painterly(scene)
+    scene.eevee.taa_render_samples = 16
+    W.sky_painterly(scene)
+    W.lights_painterly()
+
+    pond = _polar_disc("Pond", POND_R + 0.08, 60, 96, POND_Z, _water_mat())
+    gm = T.toon("Ground", (0.85, 0.55, 0.26), radial=[
+        (0.0, (0.2, 0.12, 0.07)), (POND_R * 0.98, (0.36, 0.22, 0.12)),
+        (POND_R * 1.35, (0.85, 0.55, 0.26)), (60.0, (0.9, 0.6, 0.3))],
+        rough=0.92, sheen=0.0, fuzz=0.35, wet=POND_R)
+    verts, faces = [], []
+    radii = [POND_R * 0.97 + 0.012 * i for i in range(14)]     # a hole under the water
+    r = radii[-1]
+    while r < 60:
+        r = r + 0.05 if r < POND_R + 0.3 else r * 1.12
+        radii.append(r)
+    segs = 96
+
+    def gz(rr):
+        d = rr - POND_R
+        return 0.0 if d > 0.12 else -0.1 + 0.1 * _smooth((d + 0.08) / 0.2)
+    for rr in radii:
+        for k in range(segs):
+            a = 2 * math.pi * k / segs
+            verts.append((rr * math.cos(a), rr * math.sin(a), gz(rr)))
+    for i in range(len(radii) - 1):
+        a0, b0 = i * segs, (i + 1) * segs
+        for k in range(segs):
+            k1 = (k + 1) % segs
+            faces.append((a0 + k, b0 + k, b0 + k1, a0 + k1))
+    ground = T.mesh_object("Ground", verts, faces, gm)
+    under = _bpy().data.materials.new("UnderSky")      # the sky, seen upside down in the water
+    under.use_nodes = True
+    nt = under.node_tree
+    nt.nodes.clear()
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    xyz = nt.nodes.new("ShaderNodeSeparateXYZ")
+    rng_ = nt.nodes.new("ShaderNodeMapRange")
+    rng_.inputs["From Min"].default_value, rng_.inputs["From Max"].default_value = -4.0, 0.0
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (0.3, 0.45, 0.72, 1)
+    ramp.color_ramp.elements[1].color = (0.85, 0.62, 0.48, 1)
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 0.8
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(geo.outputs["Position"], xyz.inputs[0])
+    nt.links.new(xyz.outputs["Z"], rng_.inputs["Value"])
+    nt.links.new(rng_.outputs[0], ramp.inputs[0])
+    nt.links.new(ramp.outputs["Color"], em.inputs["Color"])
+    nt.links.new(em.outputs[0], out.inputs[0])
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=8.0)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > 1e-4], context="VERTS")
+    dome = T._object("UnderSky", bm, under, outline=False)
+    dome.location = (POND[0], POND[1], POND_Z - 0.06)
+
+    reed = T.toon("Reed", (0.45, 0.55, 0.2))
+    reeds = []
+    for i in range(30):
+        a = rng.uniform(0.4, 2.6) if i < 22 else rng.uniform(3.9, 5.1)
+        rr = POND_R + rng.uniform(0.0, 0.1)
+        reeds.append(T.solid("Reed", [(0.012, 0), (0.008, 0.2), (0, rng.uniform(0.3, 0.5))], reed,
+                loc=(rr * math.cos(a), rr * math.sin(a), -0.03),
+                rot=(rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), 0), segs=8))
+
+    rock_m = T.toon("Rock", (0.7, 0.64, 0.6))
+    rock = T.ellipsoid("Rock", (0.5, 0.42, ROCK_TOP + 0.08), rock_m, loc=(ROCK[0], ROCK[1], -0.08),
+                       rot=(0, 0, 0.4))
+    T.ellipsoid("RockSmall", (0.22, 0.2, 0.18), rock_m, loc=(ROCK[0] + 0.45, ROCK[1] + 0.25, 0.0))
+
+    tree = W.acacia((2.6, 6.0, 0), 0.8)
+    W.acacia((-4.5, 9.0, 0), 1.0)
+    W.grass(rng, 60, ((-7, 7), (-3, 12)), POND_R * 1.6)
+    W.rocks(rng, ((2.2, 1.8, 0.3), (-2.6, 2.4, 0.35)))
+    W.backdrop()
+    mirror = reflect(scene, [rock] + reeds + [tree])
+    return dict(pond=pond, rock=rock, ground=ground, tree=tree, mirror=mirror)
