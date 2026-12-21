@@ -313,6 +313,37 @@ Copy the block for each platform. On YouTube Shorts, the title is what shows on 
 
 ---
 
+## Episode 9: Who's That?!
+
+### YouTube Shorts
+**Title:**
+> When you meet the scariest lion ever… 🦁😱 #shorts
+
+**Description:**
+> Leo just wants a drink. But there's ANOTHER lion in the pond! 😱
+> He peeks, he glares, he does his BIGGEST roar… and it roars right back. 🦁
+> Then he finally works it out. 😂
+>
+> 🎬 Wondoodle: Who's That?!
+> Subscribe to Wondoodle for more funny 3D animated shorts!
+>
+> #shorts #animation #3danimation #funny #cartoon #lion #cute #wondoodle
+
+**Pinned comment:**
+> Be honest: how many seconds did it take YOU to figure it out? 🦁👇
+
+### Instagram Reels / Facebook
+> Me meeting myself before coffee ☕🦁
+> One brave little lion, one very rude stranger in the pond, and a big SPLASH. 😂
+>
+> 🎬 Wondoodle: "Who's That?!"
+> Tag the friend who's scared of their own reflection 👇
+> Follow @wondoodle for more!
+>
+> #animation #3danimation #funny #cartoon #reels #lion #cute #wondoodle
+
+---
+
 ## Channel intro (3 s, Play Buddy)
 
 Post this first, as the channel's hello. It works as a YouTube Short, an Instagram Reel and the YouTube channel trailer.
