@@ -375,6 +375,37 @@ Copy the block for each platform. On YouTube Shorts, the title is what shows on 
 
 ---
 
+## Episode 11: Stuck!
+
+### YouTube Shorts
+**Title:**
+> When you eat ONE more snack… 🐼😂 #shorts
+
+**Description:**
+> Bao the panda just wanted one last bamboo shoot. Now he's STUCK in a log! 😱
+> The monkey pulls, the goat pushes… nothing works. 💪
+> Then a tiny butterfly has a better idea. 🦋😂
+>
+> 🎬 Wondoodle: Stuck!
+> Subscribe to Wondoodle for more funny 3D animated shorts!
+>
+> #shorts #animation #3danimation #funny #cartoon #panda #cute #wondoodle
+
+**Pinned comment:**
+> Who else is Bao after a big lunch? 🐼🙋 👇
+
+### Instagram Reels / Facebook
+> Me after "just one more bite" 🐼🎋
+> One hungry panda, one tiny log, two very tired friends, and the cutest rescue ever. 🦋😂
+>
+> 🎬 Wondoodle: "Stuck!"
+> Tag the friend who always says "just one more" 👇
+> Follow @wondoodle for more!
+>
+> #animation #3danimation #funny #cartoon #reels #panda #cute #wondoodle
+
+---
+
 ## Channel intro (3 s, Play Buddy)
 
 Post this first, as the channel's hello. It works as a YouTube Short, an Instagram Reel and the YouTube channel trailer.
